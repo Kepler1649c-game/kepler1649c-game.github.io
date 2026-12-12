@@ -414,6 +414,8 @@
     .survey-review > div { padding: 0.65rem 0.75rem; background: var(--paper); border-radius: 0.45rem; }
     .survey-review dt { color: var(--accent); font-size: 0.83rem; font-weight: 700; }
     .survey-review dd { margin: 0.2rem 0 0; white-space: pre-wrap; }
+    .opponent-group { margin-top: 1.15rem; }
+    .opponent-group legend { color: var(--accent); font-weight: 750; margin-bottom: 0.45rem; }
     .opponent-party-grid { display: grid; gap: 0.55rem; }
     .opponent-party {
       display: flex;
@@ -435,6 +437,10 @@
     .opponent-detail summary { cursor: pointer; padding-block: 0.45rem; }
     @media (min-width: 38rem) { .opponent-party-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+    .ranking-portraits { display: flex; gap: 0.2rem; margin-block: 0.35rem; flex-wrap: wrap; }
+    .ranking-portraits img { width: 2.2rem; height: 2.2rem; object-fit: contain; border-radius: 0.3rem; }
+    #ranked-party-options { max-height: 26rem; overflow: auto; padding: 0.15rem; grid-template-columns: 1fr; }
+    .ranked-party { align-items: start; }
   </style>
 </head>
 <body>
@@ -516,25 +522,16 @@
 
         <section class="survey-step" data-survey-step hidden>
           <h2 tabindex="-1">対策したい相手</h2>
-          <p class="help">対策したいパーティを選んでください。複数選択でき、指定がなければ空欄で進めます。</p>
-          <fieldset class="survey-fieldset">
-            <legend class="survey-sr-only">対策したいパーティの種類</legend>
-            <div class="opponent-party-grid">
-              <label class="opponent-party" data-element="藍"><input type="checkbox" name="opponent-party" value="フロ軸藍パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/hurorense.png" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>フロ軸藍パ</strong><small>フローレンスを主力にした藍パ</small></span></label>
-              <label class="opponent-party" data-element="藍"><input type="checkbox" name="opponent-party" value="藍プリマ軸藍パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/07/primavera2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>藍プリマ軸藍パ</strong><small>［湖畔の歌姫］プリマヴェーラを主力にした藍パ</small></span></label>
-              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="コル軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/kordy.png" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>コル軸翠パ</strong><small>コルディを主力にした翠パ</small></span></label>
-              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="冬ステラ軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/12/stella2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>冬ステラ軸翠パ</strong><small>［聖なる漆黒の輝く星］ステラを軸にした翠パ</small></span></label>
-              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="翠フロ軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/08/florence2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>翠フロ軸翠パ</strong><small>［黄昏の誓い］フローレンスを主力にした翠パ</small></span></label>
-              <label class="opponent-party" data-element="紅"><input type="checkbox" name="opponent-party" value="速攻紅パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/10/liebe-riibe-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>速攻紅パ</strong><small>先手を取って攻める紅パ</small></span></label>
-              <label class="opponent-party" data-element="紅"><input type="checkbox" name="opponent-party" value="耐久紅パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/06/artie-icon.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>耐久紅パ</strong><small>アーティ・モルガナなどを使う紅パ</small></span></label>
-              <label class="opponent-party" data-element="黄"><input type="checkbox" name="opponent-party" value="黄パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/03/rustica-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>黄パ</strong><small>ルスティカ・タマなどを組み込む黄パ</small></span></label>
-              <label class="opponent-party" data-element="冥"><input type="checkbox" name="opponent-party" value="ルナリンド・パラデア軸冥パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/03/paladea-icon.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>ルナリンド・パラデア軸冥パ</strong><small>ルナリンドとパラデアを軸にした冥パ</small></span></label>
-              <label class="opponent-party" data-element="天"><input type="checkbox" name="opponent-party" value="天パ"><span><strong>天パ</strong><small>天属性のキャラを中心にしたパーティ</small></span></label>
-              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="魔法パ"><span><strong>魔法パ</strong><small>ソーサラーを中心にしたパーティ</small></span></label>
-              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="混合パ"><span><strong>混合パ</strong><small>複数の属性を組み合わせたパーティ</small></span></label>
-              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="その他・型がわからない"><span><strong>その他・型がわからない</strong><small>下のキャラ選択からも指定できます</small></span></label>
-            </div>
-          </fieldset>
+          <p class="help">対策したいパーティを選んでください。属性ごとに、軸となるキャラや戦い方から選べます。複数選択でき、指定がなければ空欄で進めます。</p>
+          <section aria-labelledby="ranked-party-title">
+            <h3 id="ranked-party-title">採用ランキングから選ぶ</h3>
+            <p class="help" id="ranked-party-status" role="status"></p>
+            <div id="ranked-party-options" class="opponent-party-grid"></div>
+          </section>
+          <details class="opponent-detail">
+            <summary>大まかな型から選ぶ</summary>
+            <div id="survey-party-types"></div>
+          </details>
           <details class="opponent-detail">
             <summary>相手のキャラを詳しく指定する（任意）</summary>
             <div id="survey-opponents" class="character-picker"></div>
@@ -848,6 +845,188 @@
       result.focus();
     });
   </script>
+  <script type="application/json" id="party-ranking-snapshot">
+{"date": "20261201", "parties": [{"rank": 1, "characters": ["ルナリンド", "[神呪の魔女]イリア", "パラデア", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス"], "count": 49}, {"rank": 2, "characters": ["パラデア", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス", "エレイン", "[スペルビアの眷属]エルフリンデ"], "count": 41}, {"rank": 3, "characters": ["ルナリンド", "パラデア", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス", "[スペルビアの眷属]エルフリンデ"], "count": 41}, {"rank": 4, "characters": ["フィアー", "ミラ", "ポーラ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ"], "count": 33}, {"rank": 5, "characters": ["[神呪の魔女]イリア", "パラデア", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス", "[スペルビアの眷属]エルフリンデ"], "count": 25}, {"rank": 6, "characters": ["ルナリンド", "[神呪の魔女]イリア", "パラデア", "[魔法のキャンディ]ケルベロス", "[スペルビアの眷属]エルフリンデ"], "count": 25}, {"rank": 7, "characters": ["アサヒ", "タマ", "[二人だけの宝物]フェンリル", "モワノー", "ルスティカ"], "count": 21}, {"rank": 8, "characters": ["シヴィ", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー", "[湖畔の歌姫]プリマヴェーラ"], "count": 16}, {"rank": 9, "characters": ["ルナリンド", "[神呪の魔女]イリア", "パラデア", "[花束の魔女]ナターシャ", "[スペルビアの眷属]エルフリンデ"], "count": 16}, {"rank": 10, "characters": ["クーシー", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー", "[湖畔の歌姫]プリマヴェーラ"], "count": 15}, {"rank": 11, "characters": ["フィアー", "ミラ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ", "[黄昏の誓い]フローレンス"], "count": 14}, {"rank": 12, "characters": ["アーティ", "モルガナ", "ルシール", "アルトリア", "[聖槍の守護騎士]アレクサンドラ"], "count": 13}, {"rank": 13, "characters": ["フローレンス", "クーシー", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー"], "count": 13}, {"rank": 14, "characters": ["フィアー", "ミラ", "イディーネ", "ユルディズ", "[スペルビアの眷属]エルフリンデ"], "count": 12}, {"rank": 15, "characters": ["シヴィ", "クーシー", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー", "[湖畔の歌姫]プリマヴェーラ"], "count": 12}, {"rank": 16, "characters": ["ルシール", "アルトリア", "リリコット", "リリー", "[聖槍の守護騎士]アレクサンドラ"], "count": 11}, {"rank": 17, "characters": ["パラデア", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス", "レジーナ", "[スペルビアの眷属]エルフリンデ"], "count": 11}, {"rank": 18, "characters": ["パラデア", "カグヤ", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス", "[スペルビアの眷属]エルフリンデ"], "count": 11}, {"rank": 19, "characters": ["イディーネ", "ユルディズ", "[黄昏の誓い]フローレンス", "[黄金色の聖剣使い]アルトリア", "[スペルビアの眷属]エルフリンデ"], "count": 10}, {"rank": 20, "characters": ["ルナリンド", "[神呪の魔女]イリア", "パラデア", "カグヤ", "[花束の魔女]ナターシャ"], "count": 10}, {"rank": 21, "characters": ["フィアー", "ミラ", "ポーラ", "ユルディズ", "[黄昏の誓い]フローレンス"], "count": 10}, {"rank": 22, "characters": ["タマ", "[二人だけの宝物]フェンリル", "カトレア", "モワノー", "ルスティカ"], "count": 10}, {"rank": 23, "characters": ["フィアー", "ミラ", "イディーネ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ"], "count": 9}, {"rank": 24, "characters": ["モルガナ", "ルシール", "アルトリア", "リリコット", "[聖槍の守護騎士]アレクサンドラ"], "count": 9}, {"rank": 25, "characters": ["タマ", "[二人だけの宝物]フェンリル", "モワノー", "ルスティカ", "メルラン"], "count": 8}, {"rank": 26, "characters": ["フローレンス", "シヴィ", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー"], "count": 8}, {"rank": 27, "characters": ["フィアー", "ミラ", "イディーネ", "ユルディズ", "[黄昏の誓い]フローレンス"], "count": 8}, {"rank": 28, "characters": ["シヴィ", "クーシー", "エヴリン", "[在りし日の面影]フィアー", "[湖畔の歌姫]プリマヴェーラ"], "count": 7}, {"rank": 29, "characters": ["フィアー", "イディーネ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ", "[スペルビアの眷属]エルフリンデ"], "count": 7}, {"rank": 30, "characters": ["パラデア", "[魔法のキャンディ]ケルベロス", "レジーナ", "エレイン", "[スペルビアの眷属]エルフリンデ"], "count": 7}, {"rank": 31, "characters": ["フローレンス", "エヴリン", "[サーカスの団長]コルディ", "[深き森の賢者]マーリン", "[在りし日の面影]フィアー"], "count": 7}, {"rank": 32, "characters": ["パラデア", "[花束の魔女]ナターシャ", "カーミラ", "[魔法のキャンディ]ケルベロス", "[スペルビアの眷属]エルフリンデ"], "count": 7}, {"rank": 33, "characters": ["フィアー", "ミラ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ", "[スペルビアの眷属]エルフリンデ"], "count": 7}, {"rank": 34, "characters": ["アムレート", "フローレンス", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー"], "count": 7}, {"rank": 35, "characters": ["ルナリンド", "オフィーリア", "[神呪の魔女]イリア", "パラデア", "[花束の魔女]ナターシャ"], "count": 7}, {"rank": 36, "characters": ["クーシー", "エヴリン", "[在りし日の面影]フィアー", "[湖畔の歌姫]プリマヴェーラ", "[スペルビアの眷属]エルフリンデ"], "count": 6}, {"rank": 37, "characters": ["ルナリンド", "パラデア", "[魔法のキャンディ]ケルベロス", "エレイン", "[スペルビアの眷属]エルフリンデ"], "count": 6}, {"rank": 38, "characters": ["パラデア", "カーミラ", "[魔法のキャンディ]ケルベロス", "エレイン", "[スペルビアの眷属]エルフリンデ"], "count": 6}, {"rank": 39, "characters": ["[神呪の魔女]イリア", "パラデア", "[花束の魔女]ナターシャ", "[錆鉄の空]A.A.", "[魔法のキャンディ]ケルベロス"], "count": 6}, {"rank": 40, "characters": ["ミラ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ", "[黄昏の誓い]フローレンス", "[黄金色の聖剣使い]アルトリア"], "count": 6}, {"rank": 41, "characters": ["フローレンス", "ルサールカ", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー"], "count": 6}, {"rank": 42, "characters": ["モルガナ", "ルシール", "アルトリア", "リーベ", "[聖槍の守護騎士]アレクサンドラ"], "count": 6}, {"rank": 43, "characters": ["ルナリンド", "オフィーリア", "[神呪の魔女]イリア", "パラデア", "[魔法のキャンディ]ケルベロス"], "count": 6}, {"rank": 44, "characters": ["アーティ", "フィアー", "[錆鉄の空]A.A.", "ユルディズ", "[聖なる漆黒の輝く星]ステラ"], "count": 6}, {"rank": 45, "characters": ["[神呪の魔女]イリア", "パラデア", "カグヤ", "[花束の魔女]ナターシャ", "[魔法のキャンディ]ケルベロス"], "count": 6}, {"rank": 46, "characters": ["アーティ", "モルガナ", "ルシール", "アルトリア", "リリコット"], "count": 6}, {"rank": 47, "characters": ["ルナリンド", "オフィーリア", "[神呪の魔女]イリア", "パラデア", "[スペルビアの眷属]エルフリンデ"], "count": 6}, {"rank": 48, "characters": ["フローレンス", "メリア", "エヴリン", "[サーカスの団長]コルディ", "[在りし日の面影]フィアー"], "count": 6}, {"rank": 49, "characters": ["ルナリンド", "パラデア", "[魔法のキャンディ]ケルベロス", "レジーナ", "[スペルビアの眷属]エルフリンデ"], "count": 6}, {"rank": 50, "characters": ["フィアー", "イディーネ", "ポーラ", "ユルディズ", "[聖なる漆黒の輝く星]ステラ"], "count": 6}], "checkedAt": "2026-12-12T07:27:32.314705+00:00"}
+  </script>
+  <script type="application/json" id="opponent-party-types">
+[
+  [
+    "藍",
+    [
+      [
+        "フロ軸藍パ",
+        "フローレンスを主力にした藍パ",
+        [
+          "藍",
+          "フローレンス",
+          ""
+        ]
+      ],
+      [
+        "藍プリマ軸藍パ",
+        "藍プリマを主力にした藍パ",
+        [
+          "藍",
+          "プリマヴェーラ",
+          "湖畔の歌姫"
+        ]
+      ],
+      [
+        "その他藍アタッカー",
+        "上の2種類以外の藍アタッカーを軸にした編成",
+        null
+      ]
+    ]
+  ],
+  [
+    "紅",
+    [
+      [
+        "速攻紅パ",
+        "アイシェ・春シズ・リーベなど、耐久が低い自傷キャラを組み込む型",
+        [
+          "紅",
+          "アイシェ",
+          ""
+        ]
+      ],
+      [
+        "耐久紅パ",
+        "モルガナ・アーティなど、耐久できる紅キャラを組み込む型",
+        [
+          "紅",
+          "モルガナ",
+          ""
+        ]
+      ],
+      [
+        "その他紅パ",
+        "上の型以外の紅パ",
+        null
+      ]
+    ]
+  ],
+  [
+    "翠",
+    [
+      [
+        "コル軸翠パ",
+        "コルディを軸にした翠パ",
+        [
+          "翠",
+          "コルディ",
+          ""
+        ]
+      ],
+      [
+        "冬ステラ軸翠パ",
+        "冬ステラを軸にした翠パ",
+        [
+          "翠",
+          "ステラ",
+          "聖なる漆黒の輝く星"
+        ]
+      ],
+      [
+        "翠フロ軸翠パ",
+        "翠フローレンスを軸にした翠パ",
+        [
+          "翠",
+          "フローレンス",
+          "黄昏の誓い"
+        ]
+      ],
+      [
+        "その他翠パ",
+        "上の3種類以外の翠パ",
+        null
+      ]
+    ]
+  ],
+  [
+    "黄",
+    [
+      [
+        "カトレア軸黄パ",
+        "カトレアを軸にした黄パ",
+        [
+          "黄",
+          "カトレア",
+          ""
+        ]
+      ],
+      [
+        "ポプリ／メルラン軸黄パ",
+        "ポプリまたはメルランを軸にした黄パ",
+        [
+          "黄",
+          "ポプリ",
+          ""
+        ]
+      ],
+      [
+        "その他黄パ",
+        "上の型以外の黄パ",
+        null
+      ]
+    ]
+  ],
+  [
+    "天",
+    [
+      [
+        "天パ",
+        "天属性を中心にしたパーティ",
+        null
+      ]
+    ]
+  ],
+  [
+    "冥",
+    [
+      [
+        "冥エルフリンデ軸冥パ",
+        "冥エルフリンデを軸にした冥パ",
+        [
+          "冥",
+          "エルフリンデ",
+          "スペルビアの眷属"
+        ]
+      ],
+      [
+        "パラデア抜き冥パ",
+        "パラデアが入っていない冥パ",
+        null
+      ],
+      [
+        "その他冥パ",
+        "上の2種類以外の冥パ",
+        null
+      ]
+    ]
+  ],
+  [
+    "",
+    [
+      [
+        "魔法パ",
+        "ソーサラーを中心とした編成",
+        null
+      ],
+      [
+        "混合パ",
+        "複数属性を組み合わせた編成",
+        null
+      ],
+      [
+        "その他・型がわからない",
+        "下のキャラ選択でも指定できます",
+        null
+      ]
+    ]
+  ]
+]
+</script>
   <script type="application/json" id="league-character-data">
   [
     ["藍", "ソルティーナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/sorutyna.png"],
@@ -1095,6 +1274,114 @@
           selectedNames: () => cards.filter(({ checkbox }) => checkbox.checked)
             .map(({ fullName, elementName }) => `${fullName}（${elementName}）`),
         };
+      }
+
+
+      // Edit this JSON catalog to update the available party types.
+      const partyGroups = JSON.parse(document.getElementById("opponent-party-types").textContent);
+      const partyContainer = document.getElementById("survey-party-types");
+      for (const [attribute, choices] of partyGroups) {
+        const fieldset = element("fieldset", undefined, "survey-fieldset opponent-group");
+        const legend = element("legend", attribute ? `${attribute}パ` : "魔法・混合・その他");
+        const grid = element("div", undefined, "opponent-party-grid");
+        for (const [name, description, character] of choices) {
+          const card = element("label", undefined, "opponent-party");
+          card.dataset.element = attribute;
+          const checkbox = element("input");
+          checkbox.type = "checkbox";
+          checkbox.name = "opponent-party";
+          checkbox.value = name;
+          card.append(checkbox);
+          const portrait = character && catalog.find(row =>
+            row[0] === character[0] && row[1] === character[1] && row[2] === character[2]);
+          if (portrait) {
+            const image = element("img", undefined, "opponent-party-portrait");
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.referrerPolicy = "no-referrer";
+            image.addEventListener("error", () => image.remove());
+            image.src = portrait[3];
+            card.append(image);
+          }
+          const text = element("span");
+          text.append(element("strong", name), element("small", description));
+          card.append(text);
+          grid.append(card);
+        }
+        fieldset.append(legend, grid);
+        partyContainer.append(fieldset);
+      }
+
+
+      const rankingGrid = document.getElementById("ranked-party-options");
+      const rankingStatus = document.getElementById("ranked-party-status");
+
+      function normalizedUnit(name) {
+        return name.normalize("NFKC").replace(/\s+/g, "");
+      }
+
+      function displayRankings(snapshot) {
+        if (!snapshot || !/^\d{8}$/.test(snapshot.date) || !Array.isArray(snapshot.parties)
+          || snapshot.parties.length === 0
+          || !snapshot.parties.every(party => Array.isArray(party.characters)
+            && party.characters.length === 5
+            && party.characters.every(name => typeof name === "string" && name.length < 100)
+            && Number.isInteger(party.rank) && party.rank > 0
+            && Number.isInteger(party.count) && party.count >= 0)) {
+          throw new Error("Invalid ranking snapshot");
+        }
+        const checked = new Set(Array.from(rankingGrid.querySelectorAll("input:checked"), input => input.value));
+        const choices = snapshot.parties.map(party => {
+          const card = element("label", undefined, "opponent-party ranked-party");
+          const check = element("input");
+          check.type = "checkbox";
+          check.name = "opponent-party";
+          check.value = party.characters.join(" ／ ");
+          check.checked = checked.has(check.value);
+          const content = element("span");
+          const portraits = element("span", undefined, "ranking-portraits");
+          for (const name of party.characters) {
+            const unit = catalog.find(row => normalizedUnit(row[2] ? `[${row[2]}]${row[1]}` : row[1]) === normalizedUnit(name));
+            if (unit) {
+              const img = element("img");
+              img.alt = "";
+              img.loading = "lazy";
+              img.decoding = "async";
+              img.referrerPolicy = "no-referrer";
+              img.src = unit[3];
+              img.addEventListener("error", () => img.remove());
+              portraits.append(img);
+            }
+          }
+          content.append(element("strong", `${party.rank}位 · ${party.count}人採用`), portraits,
+            element("small", party.characters.join(" ／ ")));
+          card.append(check, content);
+          return card;
+        });
+        // Keep a checked team available if the newest snapshot removes it.
+        for (const oldCard of rankingGrid.children) {
+          const check = oldCard.querySelector("input");
+          if (check.checked && !snapshot.parties.some(party => party.characters.join(" ／ ") === check.value)) {
+            choices.push(oldCard);
+          }
+        }
+        rankingGrid.replaceChildren(...choices);
+        const date = `${snapshot.date.slice(0, 4)}/${snapshot.date.slice(4, 6)}/${snapshot.date.slice(6)}`;
+        rankingStatus.textContent = `${date}集計 · バトルリーグ上位50編成。キャラの並びは配置順を表しません。`;
+      }
+
+      displayRankings(JSON.parse(document.getElementById("party-ranking-snapshot").textContent));
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        fetch(new URL("party-rankings.json", document.baseURI), { cache: "no-store" })
+          .then(response => {
+            if (!response.ok) throw new Error("Ranking unavailable");
+            return response.json();
+          })
+          .then(displayRankings)
+          .catch(() => {
+            rankingStatus.textContent += " 保存済みデータを表示中。";
+          });
       }
 
       const owned = buildPicker(document.getElementById("survey-owned"));
