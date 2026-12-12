@@ -282,6 +282,128 @@
     .assumptions { margin-top: 1rem; }
     .assumptions summary { cursor: pointer; color: var(--text); font-weight: 700; }
     .assumptions p { margin-top: 0.5rem; }
+
+    .survey { margin-top: 1.05rem; }
+    .survey-progress {
+      display: grid;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .survey-progress progress { width: 100%; height: 0.5rem; accent-color: var(--accent); }
+    .survey-step h2 { margin-bottom: 0.45rem; }
+    .survey-fieldset { border: 0; margin: 0.85rem 0 0; padding: 0; }
+    .survey-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    [data-element="藍"] { --element-color: #9abff2; --icon-color: #263f63; }
+    [data-element="紅"] { --element-color: #f7a7aa; --icon-color: #59323d; }
+    [data-element="翠"] { --element-color: #a1d8ab; --icon-color: #2a493e; }
+    [data-element="黄"] { --element-color: #f6d289; --icon-color: #544832; }
+    [data-element="天"] { --element-color: #f8ead1; --icon-color: #514d47; }
+    [data-element="冥"] { --element-color: #d0b4f7; --icon-color: #44365c; }
+    .element-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--element-color); flex: none; }
+
+    .survey-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+    .survey-choices label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 3rem;
+      padding: 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 0.55rem;
+      cursor: pointer;
+      font-size: 0.91rem;
+      font-weight: 720;
+    }
+    .survey-choices label:has(input:checked) { border-color: var(--accent); background: var(--paper); }
+    .survey input:is([type="radio"], [type="checkbox"]) {
+      width: 1.05rem;
+      height: 1.05rem;
+      min-height: 0;
+      margin: 0;
+      flex: none;
+      accent-color: var(--accent);
+    }
+    .survey input:is([type="search"], [type="number"]), .survey select {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 2.75rem;
+      border: 1px solid #77889b;
+      border-radius: 0.45rem;
+      padding: 0.42rem 0.55rem;
+      color: var(--text);
+      background: var(--page);
+      font: 1rem/1.45 system-ui, -apple-system, sans-serif;
+    }
+
+    .character-filters { display: grid; grid-template-columns: minmax(0, 1fr) 5.35rem; gap: 0.5rem; }
+    .character-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-block: 0.65rem; }
+    .survey-count { color: var(--muted); font-size: 0.86rem; }
+    .selected-filter { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.9rem; font-size: 0.86rem; cursor: pointer; }
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(5.25rem, 100%), 1fr));
+      gap: 0.45rem;
+      max-height: 25rem;
+      max-height: clamp(12rem, 42dvh, 25rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      align-items: stretch;
+      padding: 0.25rem 0.15rem 0.25rem 0.25rem;
+    }
+    .character-card {
+      position: relative;
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      gap: 0.32rem;
+      min-height: 7rem;
+      padding: 0.62rem 0.25rem 0.45rem;
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+      background: var(--paper);
+      cursor: pointer;
+      text-align: center;
+    }
+    .character-card:has(input:checked) { border-color: var(--accent); background: #374148; }
+    .character-card:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .character-card input { position: absolute; top: 0.3rem; right: 0.3rem; }
+    .character-icon {
+      display: grid;
+      place-items: center;
+      width: 2.55rem;
+      height: 2.55rem;
+      border: 1px solid var(--element-color);
+      border-radius: 0.75rem;
+      background: var(--icon-color);
+      color: var(--element-color);
+      font-weight: 750;
+      font-size: 0.98rem;
+    }
+    .character-name { font-size: 0.77rem; font-weight: 700; line-height: 1.25; }
+    .character-variant { color: var(--muted); font-size: 0.68rem; line-height: 1.3; }
+    .character-empty { padding: 0.6rem 0.25rem; color: var(--muted); }
+
+    .rune-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+    .rune-item { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.83rem; }
+    #survey-rune-total { margin-top: 0.65rem; }
+    .survey-footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.15rem; }
+    .survey-privacy { margin: 0.75rem 0 0; }
+    .survey-review { display: grid; gap: 0.6rem; margin-block: 0.85rem; }
+    .survey-review > div { padding: 0.65rem 0.75rem; background: var(--paper); border-radius: 0.45rem; }
+    .survey-review dt { color: var(--accent); font-size: 0.83rem; font-weight: 700; }
+    .survey-review dd { margin: 0.2rem 0 0; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -331,14 +453,64 @@
     <section id="league" data-view="teams" data-title="バトリ／レジェリ" aria-labelledby="league-title">
       <a class="back" href="#teams">← 編成診断</a>
       <h1 id="league-title" tabindex="-1">バトリ／レジェリ</h1>
-      <div class="pending">
-        <h2>編成診断は準備中</h2>
-        <ul>
-          <li>普段使う攻撃編成を組む</li>
-          <li>特定の相手への対策を考える</li>
-          <li>守備編成を見直す</li>
-        </ul>
-      </div>
+      <form class="survey panel" id="league-survey" hidden novalidate>
+        <div class="survey-progress">
+          <span id="survey-position"></span>
+          <progress id="survey-progress" max="4" value="1" aria-label="アンケートの進み具合"></progress>
+        </div>
+
+        <section class="survey-step" data-survey-step>
+          <h2 tabindex="-1">作りたいパーティの種類</h2>
+          <p class="help" id="survey-party-type-help">同じ属性のキャラが3体以上いるパーティを「染めパーティ」と呼びます。</p>
+          <fieldset class="survey-fieldset" aria-describedby="survey-party-type-help">
+            <legend class="survey-sr-only">パーティの種類</legend>
+            <div class="survey-choices">
+              <label data-element="藍"><input type="radio" name="party-type" value="藍パーティ" required><span class="element-dot" aria-hidden="true"></span>藍パーティ</label>
+              <label data-element="紅"><input type="radio" name="party-type" value="紅パーティ" required><span class="element-dot" aria-hidden="true"></span>紅パーティ</label>
+              <label data-element="翠"><input type="radio" name="party-type" value="翠パーティ" required><span class="element-dot" aria-hidden="true"></span>翠パーティ</label>
+              <label data-element="黄"><input type="radio" name="party-type" value="黄パーティ" required><span class="element-dot" aria-hidden="true"></span>黄パーティ</label>
+              <label data-element="天"><input type="radio" name="party-type" value="天パーティ" required><span class="element-dot" aria-hidden="true"></span>天パーティ</label>
+              <label data-element="冥"><input type="radio" name="party-type" value="冥パーティ" required><span class="element-dot" aria-hidden="true"></span>冥パーティ</label>
+              <label><input type="radio" name="party-type" value="魔法パーティ" required>魔法パーティ</label>
+              <label><input type="radio" name="party-type" value="混合パーティ" required>混合パーティ</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="survey-step" data-survey-step hidden>
+          <h2 tabindex="-1">所持キャラ選択</h2>
+          <p class="help">持っているキャラをタップして選んでください。</p>
+          <div id="survey-owned" class="character-picker"></div>
+        </section>
+
+        <section class="survey-step" data-survey-step hidden>
+          <h2 tabindex="-1">対策したい相手</h2>
+          <p class="help">対策したいキャラをタップ。指定がなければ空欄で進めます。</p>
+          <div id="survey-opponents" class="character-picker"></div>
+        </section>
+
+        <section class="survey-step" data-survey-step hidden>
+          <h2 tabindex="-1">スピードルーンのレベルと個数</h2>
+          <p class="help">持っているレベルに個数を入力してください。空欄は0個です。</p>
+          <div id="survey-runes" class="rune-grid"></div>
+          <p class="survey-count" id="survey-rune-total" aria-live="polite"></p>
+        </section>
+
+        <section class="survey-step" id="survey-review" data-survey-step hidden>
+          <h2 tabindex="-1">回答の確認</h2>
+          <dl id="survey-review-list" class="survey-review"></dl>
+          <p class="help">この画面で回答を確認できます。おすすめ編成の判定は準備中です。</p>
+        </section>
+
+        <p id="survey-error" class="error" role="alert" hidden></p>
+        <div class="survey-footer">
+          <button id="survey-back" class="plain" type="button" hidden>戻る</button>
+          <button id="survey-next" class="primary" type="submit">次へ</button>
+        </div>
+        <p class="help survey-privacy">回答はこの画面内で使います。再読み込みすると消えます。</p>
+      </form>
+      <noscript><p class="help">アンケートにはJavaScriptが必要です。</p></noscript>
+      <p class="help">キャラ名・属性の参照は <a href="https://ichigogames.net/mementomori/character_detail_list/">ichigo Games「キャラクター図鑑」</a>。</p>
       <ul class="list">
         <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>手持ち編成のスピードを比較</small></a></li>
       </ul>
@@ -623,6 +795,351 @@
       result.hidden = false;
       result.focus();
     });
+  </script>
+  <!-- Character names and attributes checked against the ichigo Games character catalog. -->
+  <script type="application/json" id="league-character-data">
+  [
+    ["藍", "ソルティーナ", ""],
+    ["藍", "アムレート", ""],
+    ["藍", "フェンリル", ""],
+    ["藍", "フローレンス", ""],
+    ["藍", "モーザ", ""],
+    ["藍", "ソーニャ", ""],
+    ["藍", "シヴィ", ""],
+    ["藍", "ステラ", ""],
+    ["藍", "フェーネ", ""],
+    ["藍", "トロポン", "聖夜の祈り"],
+    ["藍", "ギルウィアル", ""],
+    ["藍", "リズ", ""],
+    ["藍", "エイル", ""],
+    ["藍", "ミナシュマリ", ""],
+    ["藍", "ニーナ", "小さな大冒険"],
+    ["藍", "セルリア", ""],
+    ["藍", "ユリーカ", ""],
+    ["藍", "コルディ", "サーカスの団長"],
+    ["藍", "マーリン", "深き森の賢者"],
+    ["藍", "エヴリン", ""],
+    ["藍", "フィアー", "在りし日の面影"],
+    ["藍", "プリマヴェーラ", "湖畔の歌姫"],
+    ["藍", "クーシー", ""],
+    ["紅", "サブリナ", ""],
+    ["紅", "フレイシア", ""],
+    ["紅", "アモール", ""],
+    ["紅", "リーン", ""],
+    ["紅", "ディアン", ""],
+    ["紅", "ベル", ""],
+    ["紅", "ソフィア", ""],
+    ["紅", "シフォン", ""],
+    ["紅", "アーティ", ""],
+    ["紅", "コルディ", "夏の残響"],
+    ["紅", "プリシラ", ""],
+    ["紅", "マチルダ", ""],
+    ["紅", "モルガナ", ""],
+    ["紅", "ソルティーナ", "温かな記憶"],
+    ["紅", "アルトリア", ""],
+    ["紅", "シズ", "雪花の誓い"],
+    ["紅", "ルシール", ""],
+    ["紅", "フラック", ""],
+    ["紅", "リーベ", ""],
+    ["紅", "アイシェ", ""],
+    ["紅", "リリコット", ""],
+    ["紅", "グィネヴィア", ""],
+    ["紅", "アレクサンドラ", "聖槍の守護騎士"],
+    ["紅", "ティリー", "冬麗の渡り鳥"],
+    ["翠", "アイビー", ""],
+    ["翠", "マーリン", ""],
+    ["翠", "コルディ", ""],
+    ["翠", "ニーナ", ""],
+    ["翠", "メルティーユ", ""],
+    ["翠", "ルーク", ""],
+    ["翠", "レア", ""],
+    ["翠", "サブリナ", "涼風の軍神"],
+    ["翠", "フィアー", ""],
+    ["翠", "クラウディア", ""],
+    ["翠", "ユニ", ""],
+    ["翠", "アレクサンドラ", ""],
+    ["翠", "ミラ", ""],
+    ["翠", "ルナリンド", "聖夜の妖精"],
+    ["翠", "ティリー", ""],
+    ["翠", "ポーラ", ""],
+    ["翠", "D.D.", ""],
+    ["翠", "ユルディズ", ""],
+    ["翠", "ステラ", "聖なる漆黒の輝く星"],
+    ["翠", "コベル", ""],
+    ["翠", "イディーネ", ""],
+    ["翠", "フローレンス", "黄昏の誓い"],
+    ["翠", "アルトリア", "黄金色の聖剣使い"],
+    ["黄", "ミミ", ""],
+    ["黄", "トロポン", ""],
+    ["黄", "ハトホル", ""],
+    ["黄", "オリヴィエ", ""],
+    ["黄", "プリマヴェーラ", ""],
+    ["黄", "カロル", ""],
+    ["黄", "ウィーラ", ""],
+    ["黄", "リシェス", ""],
+    ["黄", "モーザ", "墓守の夏休み"],
+    ["黄", "アモール", "聖夜の贈り物"],
+    ["黄", "アイリス", "黒鎧の従者"],
+    ["黄", "アサヒ", ""],
+    ["黄", "アムレート", "夏の日の夢"],
+    ["黄", "タマ", ""],
+    ["黄", "ルスティカ", ""],
+    ["黄", "ポプリ", ""],
+    ["黄", "モワノー", ""],
+    ["黄", "ミフリ", ""],
+    ["黄", "フェンリル", "二人だけの宝物"],
+    ["黄", "メルラン", ""],
+    ["黄", "トリクシー", ""],
+    ["黄", "カトレア", ""],
+    ["黄", "シロ", ""],
+    ["黄", "ラミス", ""],
+    ["天", "ナターシャ", ""],
+    ["天", "フォルティナ", ""],
+    ["天", "ケルベロス", ""],
+    ["天", "ルサールカ", ""],
+    ["天", "エルフリンデ", ""],
+    ["天", "ロザリー", "カリタスの使徒"],
+    ["天", "アイネ", ""],
+    ["天", "メリア", ""],
+    ["天", "アイリーン", ""],
+    ["天", "A.A.", "錆鉄の空"],
+    ["天", "ルミカ", ""],
+    ["天", "リヴェリア", ""],
+    ["天", "リリー", ""],
+    ["天", "フォルティナ", "黄昏の約束"],
+    ["冥", "ルナリンド", ""],
+    ["冥", "ヴァルリーデ", ""],
+    ["冥", "A.A.", ""],
+    ["冥", "オフィーリア", ""],
+    ["冥", "アームストロング", ""],
+    ["冥", "イリア", "神呪の魔女"],
+    ["冥", "パラデア", ""],
+    ["冥", "カグヤ", ""],
+    ["冥", "ナターシャ", "花束の魔女"],
+    ["冥", "ネブラ", ""],
+    ["冥", "カーミラ", ""],
+    ["冥", "ケルベロス", "魔法のキャンディ"],
+    ["冥", "レジーナ", ""],
+    ["冥", "エレイン", ""],
+    ["冥", "エルフリンデ", "スペルビアの眷属"],
+    ["藍", "イリア", ""],
+    ["藍", "アイリス", ""],
+    ["藍", "ロキ", ""],
+    ["紅", "アリアンロッド", ""],
+    ["紅", "テオドラ", ""],
+    ["紅", "ペトラ", ""],
+    ["翠", "ザラ", ""],
+    ["翠", "ロザリー", ""],
+    ["翠", "リブラ", ""],
+    ["黄", "スクルド", ""],
+    ["黄", "チェルナ", ""],
+    ["黄", "ソテイラ", ""],
+    ["藍", "モニカ", ""],
+    ["紅", "シャーロット", ""],
+    ["翠", "シズ", ""],
+    ["黄", "ガルム", ""]
+  ]
+  </script>
+  <script>
+    (() => {
+      const survey = document.getElementById("league-survey");
+      const steps = Array.from(survey.querySelectorAll("[data-survey-step]"));
+      const lastStep = steps.length - 1;
+      const position = document.getElementById("survey-position");
+      const progress = document.getElementById("survey-progress");
+      const back = document.getElementById("survey-back");
+      const next = document.getElementById("survey-next");
+      const errorMessage = document.getElementById("survey-error");
+      const reviewList = document.getElementById("survey-review-list");
+      const runeGrid = document.getElementById("survey-runes");
+      const runeTotal = document.getElementById("survey-rune-total");
+      const formatter = new Intl.NumberFormat("ja-JP");
+      const catalog = JSON.parse(document.getElementById("league-character-data").textContent);
+      let step = 0;
+
+      function normalizeName(text) {
+        return text.normalize("NFKC").toLowerCase()
+          .replace(/[\u30A1-\u30F6]/g, character => String.fromCharCode(character.charCodeAt(0) - 0x60))
+          .replace(/\s+/g, "");
+      }
+
+      function buildPicker(container) {
+        const filters = element("div", undefined, "character-filters");
+        const search = element("input");
+        search.type = "search";
+        search.placeholder = "キャラ名・二つ名で検索";
+        search.setAttribute("aria-label", "キャラ名・二つ名で検索");
+        const attribute = element("select");
+        attribute.setAttribute("aria-label", "属性で絞り込む");
+        for (const value of ["", "藍", "紅", "翠", "黄", "天", "冥"]) {
+          const option = element("option", value || "全属性");
+          option.value = value;
+          attribute.append(option);
+        }
+        filters.append(search, attribute);
+
+        const meta = element("div", undefined, "character-meta");
+        const count = element("span", undefined, "survey-count");
+        count.setAttribute("role", "status");
+        const onlySelected = element("input");
+        onlySelected.type = "checkbox";
+        const toggle = element("label", undefined, "selected-filter");
+        toggle.append(onlySelected, "選択済みのみ");
+        meta.append(count, toggle);
+
+        const grid = element("div", undefined, "character-grid");
+        const empty = element("p", "条件に一致するキャラがいません。", "character-empty");
+        container.append(filters, meta, grid, empty);
+
+        const cards = catalog.map(([elementName, name, variant]) => {
+          const fullName = variant ? `[${variant}]${name}` : name;
+          const card = element("label", undefined, "character-card");
+          card.dataset.element = elementName;
+          const checkbox = element("input");
+          checkbox.type = "checkbox";
+          checkbox.setAttribute("aria-label", `${fullName}、${elementName}属性`);
+          const icon = element("span", name.slice(0, 2), "character-icon");
+          icon.setAttribute("aria-hidden", "true");
+          card.append(checkbox, icon, element("span", name, "character-name"));
+          const description = [elementName, variant].filter(Boolean).join(" · ");
+          card.append(element("span", description, "character-variant"));
+          grid.append(card);
+          return { card, checkbox, fullName, elementName, searchable: normalizeName(fullName) };
+        });
+
+        function refresh() {
+          const query = normalizeName(search.value);
+          let selected = 0;
+          let visible = 0;
+          for (const { card, checkbox, elementName, searchable } of cards) {
+            if (checkbox.checked) selected += 1;
+            const matches = (!attribute.value || attribute.value === elementName)
+              && searchable.includes(query)
+              && (!onlySelected.checked || checkbox.checked);
+            card.hidden = !matches;
+            if (matches) visible += 1;
+          }
+          count.textContent = `${selected}人選択中 ／ ${visible}人表示`;
+          empty.hidden = visible > 0;
+          grid.hidden = visible === 0;
+        }
+
+        search.addEventListener("input", refresh);
+        attribute.addEventListener("change", refresh);
+        onlySelected.addEventListener("change", refresh);
+        grid.addEventListener("change", refresh);
+        refresh();
+
+        return {
+          search,
+          selectedNames: () => cards.filter(({ checkbox }) => checkbox.checked)
+            .map(({ fullName, elementName }) => `${fullName}（${elementName}）`),
+        };
+      }
+
+      const owned = buildPicker(document.getElementById("survey-owned"));
+      const opponents = buildPicker(document.getElementById("survey-opponents"));
+
+      const runes = Array.from({ length: 15 }, (_, index) => {
+        const level = index + 1;
+        const label = element("label", `Lv.${level}`, "rune-item");
+        const input = element("input");
+        input.type = "number";
+        input.min = "0";
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.placeholder = "0個";
+        input.setAttribute("aria-label", `Lv.${level} の所持数`);
+        label.append(input);
+        runeGrid.append(label);
+        return { level, input };
+      });
+
+      function runeInventory() {
+        return runes.map(({ level, input }) => ({ level, count: input.valueAsNumber }))
+          .filter(({ count }) => Number.isSafeInteger(count) && count > 0);
+      }
+
+      function updateRuneTotal() {
+        const total = runeInventory().reduce((sum, rune) => sum + BigInt(rune.count), 0n);
+        runeTotal.textContent = `合計 ${formatter.format(total)}個`;
+      }
+
+      runeGrid.addEventListener("input", updateRuneTotal);
+      updateRuneTotal();
+
+      function clearError() {
+        errorMessage.hidden = true;
+      }
+
+      function invalid(message, focusTarget) {
+        errorMessage.textContent = message;
+        errorMessage.hidden = false;
+        if (focusTarget) focusTarget.focus();
+        return false;
+      }
+
+      function partyType() {
+        return survey.querySelector('input[name="party-type"]:checked')?.value;
+      }
+
+      function validStep() {
+        if (step === 0 && !partyType()) {
+          return invalid("作りたいパーティの種類を選んでください。", steps[0].querySelector("input"));
+        }
+        if (step === 1 && !owned.selectedNames().length) {
+          return invalid("所持キャラを1人以上選んでください。", owned.search);
+        }
+        if (step === 3) {
+          for (const { level, input } of runes) {
+            if (!input.reportValidity()) return false;
+            if (input.value && !Number.isSafeInteger(input.valueAsNumber)) {
+              return invalid(`Lv.${level}の個数は整数で入力してください。`, input);
+            }
+          }
+        }
+        return true;
+      }
+
+      function review() {
+        const inventory = runeInventory().map(({ level, count }) => `Lv.${level} × ${formatter.format(count)}個`);
+        const answers = [
+          ["作りたいパーティの種類", partyType()],
+          ["所持キャラ", owned.selectedNames().join("\n")],
+          ["対策したい相手", opponents.selectedNames().join("\n") || "指定なし"],
+          ["スピードルーン", inventory.join("\n") || "0個"],
+        ];
+        reviewList.replaceChildren();
+        for (const [label, answer] of answers) {
+          const entry = element("div");
+          entry.append(element("dt", label), element("dd", answer));
+          reviewList.append(entry);
+        }
+      }
+
+      function showStep(index, moveFocus = true) {
+        step = index;
+        clearError();
+        if (step === lastStep) review();
+        steps.forEach((panel, i) => { panel.hidden = i !== step; });
+        position.textContent = step === lastStep ? "回答の確認" : `質問 ${step + 1} / ${lastStep}`;
+        progress.value = Math.min(step + 1, lastStep);
+        back.hidden = step === 0;
+        next.hidden = step === lastStep;
+        next.textContent = step === lastStep - 1 ? "回答を確認" : "次へ";
+        if (moveFocus) steps[step].querySelector("h2").focus();
+      }
+
+      survey.addEventListener("input", clearError);
+      survey.addEventListener("change", clearError);
+      back.addEventListener("click", () => showStep(step - 1));
+      survey.addEventListener("submit", event => {
+        event.preventDefault();
+        if (step < lastStep && validStep()) showStep(step + 1);
+      });
+      survey.hidden = false;
+      showStep(0, false);
+    })();
   </script>
 </body>
 </html>
