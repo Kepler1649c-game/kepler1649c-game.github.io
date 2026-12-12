@@ -523,11 +523,6 @@
         <section class="survey-step" data-survey-step hidden>
           <h2 tabindex="-1">対策したい相手</h2>
           <p class="help">対策したいパーティを選んでください。属性ごとに、軸となるキャラや戦い方から選べます。複数選択でき、指定がなければ空欄で進めます。</p>
-          <section aria-labelledby="ranked-party-title">
-            <h3 id="ranked-party-title">採用ランキングから選ぶ</h3>
-            <p class="help" id="ranked-party-status" role="status"></p>
-            <div id="ranked-party-options" class="opponent-party-grid"></div>
-          </section>
           <details class="opponent-detail">
             <summary>大まかな型から選ぶ</summary>
             <div id="survey-party-types"></div>
@@ -535,6 +530,11 @@
           <details class="opponent-detail">
             <summary>相手のキャラを詳しく指定する（任意）</summary>
             <div id="survey-opponents" class="character-picker"></div>
+          </details>
+          <details class="opponent-detail">
+            <summary id="ranked-party-title">採用ランキングから選ぶ</summary>
+            <p class="help" id="ranked-party-status" role="status"></p>
+            <div id="ranked-party-options" class="opponent-party-grid"></div>
           </details>
         </section>
 
