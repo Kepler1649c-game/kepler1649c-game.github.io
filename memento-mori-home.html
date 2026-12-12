@@ -378,18 +378,28 @@
     }
     .character-card:has(input:checked) { border-color: var(--accent); background: #374148; }
     .character-card:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .character-card input { position: absolute; top: 0.3rem; right: 0.3rem; }
+    .character-card input { position: absolute; z-index: 1; top: 0.3rem; right: 0.3rem; }
     .character-icon {
+      position: relative;
       display: grid;
       place-items: center;
-      width: 2.55rem;
-      height: 2.55rem;
+      width: 3.35rem;
+      height: 3.35rem;
+      overflow: hidden;
       border: 1px solid var(--element-color);
-      border-radius: 0.75rem;
+      border-radius: 0.55rem;
       background: var(--icon-color);
       color: var(--element-color);
       font-weight: 750;
       font-size: 0.98rem;
+    }
+    .character-portrait {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: var(--icon-color);
     }
     .character-name { font-size: 0.77rem; font-weight: 700; line-height: 1.25; }
     .character-variant { color: var(--muted); font-size: 0.68rem; line-height: 1.3; }
@@ -511,6 +521,7 @@
       </form>
       <noscript><p class="help">アンケートにはJavaScriptが必要です。</p></noscript>
       <p class="help">キャラ名・属性の参照は <a href="https://ichigogames.net/mementomori/character_detail_list/">ichigo Games「キャラクター図鑑」</a>。</p>
+      <p class="help">アイコンの参照は <a href="https://gameline.jp/mementomori/kyara-kouryaku-itiran/kyara/">ゲームライン「全キャラクター一覧」</a>。<br>© Bank of Innovation, Inc.　該当画像の転載・配布等は禁止しております。</p>
       <ul class="list">
         <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>手持ち編成のスピードを比較</small></a></li>
       </ul>
@@ -799,145 +810,145 @@
   <!-- Character names and attributes checked against the ichigo Games character catalog. -->
   <script type="application/json" id="league-character-data">
   [
-    ["藍", "ソルティーナ", ""],
-    ["藍", "アムレート", ""],
-    ["藍", "フェンリル", ""],
-    ["藍", "フローレンス", ""],
-    ["藍", "モーザ", ""],
-    ["藍", "ソーニャ", ""],
-    ["藍", "シヴィ", ""],
-    ["藍", "ステラ", ""],
-    ["藍", "フェーネ", ""],
-    ["藍", "トロポン", "聖夜の祈り"],
-    ["藍", "ギルウィアル", ""],
-    ["藍", "リズ", ""],
-    ["藍", "エイル", ""],
-    ["藍", "ミナシュマリ", ""],
-    ["藍", "ニーナ", "小さな大冒険"],
-    ["藍", "セルリア", ""],
-    ["藍", "ユリーカ", ""],
-    ["藍", "コルディ", "サーカスの団長"],
-    ["藍", "マーリン", "深き森の賢者"],
-    ["藍", "エヴリン", ""],
-    ["藍", "フィアー", "在りし日の面影"],
-    ["藍", "プリマヴェーラ", "湖畔の歌姫"],
-    ["藍", "クーシー", ""],
-    ["紅", "サブリナ", ""],
-    ["紅", "フレイシア", ""],
-    ["紅", "アモール", ""],
-    ["紅", "リーン", ""],
-    ["紅", "ディアン", ""],
-    ["紅", "ベル", ""],
-    ["紅", "ソフィア", ""],
-    ["紅", "シフォン", ""],
-    ["紅", "アーティ", ""],
-    ["紅", "コルディ", "夏の残響"],
-    ["紅", "プリシラ", ""],
-    ["紅", "マチルダ", ""],
-    ["紅", "モルガナ", ""],
-    ["紅", "ソルティーナ", "温かな記憶"],
-    ["紅", "アルトリア", ""],
-    ["紅", "シズ", "雪花の誓い"],
-    ["紅", "ルシール", ""],
-    ["紅", "フラック", ""],
-    ["紅", "リーベ", ""],
-    ["紅", "アイシェ", ""],
-    ["紅", "リリコット", ""],
-    ["紅", "グィネヴィア", ""],
-    ["紅", "アレクサンドラ", "聖槍の守護騎士"],
-    ["紅", "ティリー", "冬麗の渡り鳥"],
-    ["翠", "アイビー", ""],
-    ["翠", "マーリン", ""],
-    ["翠", "コルディ", ""],
-    ["翠", "ニーナ", ""],
-    ["翠", "メルティーユ", ""],
-    ["翠", "ルーク", ""],
-    ["翠", "レア", ""],
-    ["翠", "サブリナ", "涼風の軍神"],
-    ["翠", "フィアー", ""],
-    ["翠", "クラウディア", ""],
-    ["翠", "ユニ", ""],
-    ["翠", "アレクサンドラ", ""],
-    ["翠", "ミラ", ""],
-    ["翠", "ルナリンド", "聖夜の妖精"],
-    ["翠", "ティリー", ""],
-    ["翠", "ポーラ", ""],
-    ["翠", "D.D.", ""],
-    ["翠", "ユルディズ", ""],
-    ["翠", "ステラ", "聖なる漆黒の輝く星"],
-    ["翠", "コベル", ""],
-    ["翠", "イディーネ", ""],
-    ["翠", "フローレンス", "黄昏の誓い"],
-    ["翠", "アルトリア", "黄金色の聖剣使い"],
-    ["黄", "ミミ", ""],
-    ["黄", "トロポン", ""],
-    ["黄", "ハトホル", ""],
-    ["黄", "オリヴィエ", ""],
-    ["黄", "プリマヴェーラ", ""],
-    ["黄", "カロル", ""],
-    ["黄", "ウィーラ", ""],
-    ["黄", "リシェス", ""],
-    ["黄", "モーザ", "墓守の夏休み"],
-    ["黄", "アモール", "聖夜の贈り物"],
-    ["黄", "アイリス", "黒鎧の従者"],
-    ["黄", "アサヒ", ""],
-    ["黄", "アムレート", "夏の日の夢"],
-    ["黄", "タマ", ""],
-    ["黄", "ルスティカ", ""],
-    ["黄", "ポプリ", ""],
-    ["黄", "モワノー", ""],
-    ["黄", "ミフリ", ""],
-    ["黄", "フェンリル", "二人だけの宝物"],
-    ["黄", "メルラン", ""],
-    ["黄", "トリクシー", ""],
-    ["黄", "カトレア", ""],
-    ["黄", "シロ", ""],
-    ["黄", "ラミス", ""],
-    ["天", "ナターシャ", ""],
-    ["天", "フォルティナ", ""],
-    ["天", "ケルベロス", ""],
-    ["天", "ルサールカ", ""],
-    ["天", "エルフリンデ", ""],
-    ["天", "ロザリー", "カリタスの使徒"],
-    ["天", "アイネ", ""],
-    ["天", "メリア", ""],
-    ["天", "アイリーン", ""],
-    ["天", "A.A.", "錆鉄の空"],
-    ["天", "ルミカ", ""],
-    ["天", "リヴェリア", ""],
-    ["天", "リリー", ""],
-    ["天", "フォルティナ", "黄昏の約束"],
-    ["冥", "ルナリンド", ""],
-    ["冥", "ヴァルリーデ", ""],
-    ["冥", "A.A.", ""],
-    ["冥", "オフィーリア", ""],
-    ["冥", "アームストロング", ""],
-    ["冥", "イリア", "神呪の魔女"],
-    ["冥", "パラデア", ""],
-    ["冥", "カグヤ", ""],
-    ["冥", "ナターシャ", "花束の魔女"],
-    ["冥", "ネブラ", ""],
-    ["冥", "カーミラ", ""],
-    ["冥", "ケルベロス", "魔法のキャンディ"],
-    ["冥", "レジーナ", ""],
-    ["冥", "エレイン", ""],
-    ["冥", "エルフリンデ", "スペルビアの眷属"],
-    ["藍", "イリア", ""],
-    ["藍", "アイリス", ""],
-    ["藍", "ロキ", ""],
-    ["紅", "アリアンロッド", ""],
-    ["紅", "テオドラ", ""],
-    ["紅", "ペトラ", ""],
-    ["翠", "ザラ", ""],
-    ["翠", "ロザリー", ""],
-    ["翠", "リブラ", ""],
-    ["黄", "スクルド", ""],
-    ["黄", "チェルナ", ""],
-    ["黄", "ソテイラ", ""],
-    ["藍", "モニカ", ""],
-    ["紅", "シャーロット", ""],
-    ["翠", "シズ", ""],
-    ["黄", "ガルム", ""]
+    ["藍", "ソルティーナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/sorutyna.png"],
+    ["藍", "アムレート", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/amure-to.png"],
+    ["藍", "フェンリル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/huenril.png"],
+    ["藍", "フローレンス", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/hurorense.png"],
+    ["藍", "モーザ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/mo-za.png"],
+    ["藍", "ソーニャ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/12/1230-18.png"],
+    ["藍", "シヴィ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/05/civi-icon.jpg"],
+    ["藍", "ステラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/09/stella-icon.jpg"],
+    ["藍", "フェーネ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/11/fenny-i.jpg"],
+    ["藍", "トロポン", "聖夜の祈り", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/12/tropon2-icon.jpg"],
+    ["藍", "ギルウィアル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/01/giluial-giruuiaru-i.jpg"],
+    ["藍", "リズ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/02/liselotte-i.jpg"],
+    ["藍", "エイル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/03/eir-eiru-i.jpg"],
+    ["藍", "ミナシュマリ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/06/minasumari-i.jpg"],
+    ["藍", "ニーナ", "小さな大冒険", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/07/nina2-i.jpg"],
+    ["藍", "セルリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/09/serruria-i.jpg"],
+    ["藍", "ユリーカ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/11/eureka-i.jpg"],
+    ["藍", "コルディ", "サーカスの団長", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/08/cordie3-i.jpg"],
+    ["藍", "マーリン", "深き森の賢者", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/11/merlyn2-i.jpg"],
+    ["藍", "エヴリン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/01/evelyn-i.jpg"],
+    ["藍", "フィアー", "在りし日の面影", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/04/fia2-icon.jpg"],
+    ["藍", "プリマヴェーラ", "湖畔の歌姫", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/07/primavera2-i.jpg"],
+    ["藍", "クーシー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/09/qusith-i.jpg"],
+    ["紅", "サブリナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/saburina.png"],
+    ["紅", "フレイシア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/hureisia.png"],
+    ["紅", "アモール", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/amo-ru.png"],
+    ["紅", "リーン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/ri-n.png"],
+    ["紅", "ディアン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/dyan.png"],
+    ["紅", "ベル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/beru.png"],
+    ["紅", "ソフィア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/03/sofia-icon.jpg"],
+    ["紅", "シフォン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/04/chiffon-i.jpg"],
+    ["紅", "アーティ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/06/artie-icon.jpg"],
+    ["紅", "コルディ", "夏の残響", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/08/kordy2-icon.jpg"],
+    ["紅", "プリシラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/10/priscilla-icon.jpg"],
+    ["紅", "マチルダ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/02/matilda-icon.jpg"],
+    ["紅", "モルガナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/04/morgana-morugana.jpg"],
+    ["紅", "ソルティーナ", "温かな記憶", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/12/soltina2-i.jpg"],
+    ["紅", "アルトリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/01/artoria-arutoria-i.jpg"],
+    ["紅", "シズ", "雪花の誓い", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/02/shizu2-i.jpg"],
+    ["紅", "ルシール", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/05/lucille-i.jpg"],
+    ["紅", "フラック", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/06/flack-i.jpg"],
+    ["紅", "リーベ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/10/liebe-riibe-i.jpg"],
+    ["紅", "アイシェ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/11/ayse-i.jpg"],
+    ["紅", "リリコット", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/03/lillicotte-i.jpg"],
+    ["紅", "グィネヴィア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/06/guinevere-i.jpg"],
+    ["紅", "アレクサンドラ", "聖槍の守護騎士", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/10/alexandra2-icon.jpg"],
+    ["紅", "ティリー", "冬麗の渡り鳥", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/12/tillie2-fuyu-i.jpg"],
+    ["翠", "アイビー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/aibi-.png"],
+    ["翠", "マーリン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/marin.png"],
+    ["翠", "コルディ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/kordy.png"],
+    ["翠", "ニーナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/ni-na.png"],
+    ["翠", "メルティーユ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/meruti-yu.png"],
+    ["翠", "ルーク", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/12/1203-2.png"],
+    ["翠", "レア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/04/lea-icon.jpg"],
+    ["翠", "サブリナ", "涼風の軍神", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/07/sabrina2-icon.jpg"],
+    ["翠", "フィアー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/08/fear-icon.jpg"],
+    ["翠", "クラウディア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/02/claudia-i.jpg"],
+    ["翠", "ユニ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/03/yuni-i.jpg"],
+    ["翠", "アレクサンドラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/06/alexandra-i.jpg"],
+    ["翠", "ミラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/08/milla-i.jpg"],
+    ["翠", "ルナリンド", "聖夜の妖精", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/12/lunalynn2-i.jpg"],
+    ["翠", "ティリー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/02/tillie-i.jpg"],
+    ["翠", "ポーラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/03/pola-i.jpg"],
+    ["翠", "D.D.", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/04/dd-i.jpg"],
+    ["翠", "ユルディズ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/08/yildiz-icon.jpg"],
+    ["翠", "ステラ", "聖なる漆黒の輝く星", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/12/stella2-i.jpg"],
+    ["翠", "コベル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/02/kobel-i.jpg"],
+    ["翠", "イディーネ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/05/eidene-icon.jpg"],
+    ["翠", "フローレンス", "黄昏の誓い", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/08/florence2-i.jpg"],
+    ["翠", "アルトリア", "黄金色の聖剣使い", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/10/artoria2-i.jpg"],
+    ["黄", "ミミ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/mimi.png"],
+    ["黄", "トロポン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/toropon.png"],
+    ["黄", "ハトホル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/hatohoru.png"],
+    ["黄", "オリヴィエ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/orivie.png"],
+    ["黄", "プリマヴェーラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/purimavera.png"],
+    ["黄", "カロル", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/12/1220-18.png"],
+    ["黄", "ウィーラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/03/weela-face.jpg"],
+    ["黄", "リシェス", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/06/richesse-icon.jpg"],
+    ["黄", "モーザ", "墓守の夏休み", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/07/moser2-icon.jpg"],
+    ["黄", "アモール", "聖夜の贈り物", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/12/amour2-i.jpg"],
+    ["黄", "アイリス", "黒鎧の従者", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/01/iris2-icon.jpg"],
+    ["黄", "アサヒ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/05/asahi-i.jpg"],
+    ["黄", "アムレート", "夏の日の夢", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/08/amleth2-i.jpg"],
+    ["黄", "タマ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/10/tama-i.jpg"],
+    ["黄", "ルスティカ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/03/rustica-i.jpg"],
+    ["黄", "ポプリ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/04/potpourri-i.jpg"],
+    ["黄", "モワノー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/06/moineau-i.jpg"],
+    ["黄", "ミフリ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/09/mihri-mihuri-i.jpg"],
+    ["黄", "フェンリル", "二人だけの宝物", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/10/fenrir2-huenriru2-i.jpg"],
+    ["黄", "メルラン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/01/myrlennia-i.jpg"],
+    ["黄", "トリクシー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/04/trixie-i.jpg"],
+    ["黄", "カトレア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/06/cattleya-i.jpg"],
+    ["黄", "シロ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/07/shiloh-i.jpg"],
+    ["黄", "ラミス", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/11/lamis-i.jpg"],
+    ["天", "ナターシャ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/nata-sya.png"],
+    ["天", "フォルティナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/fortyna.png"],
+    ["天", "ケルベロス", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/01/1-17-11.png"],
+    ["天", "ルサールカ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/05/rusalka-icon.jpg"],
+    ["天", "エルフリンデ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/10/elfrinde-icon.jpg"],
+    ["天", "ロザリー", "カリタスの使徒", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/04/rosalie2-i.jpg"],
+    ["天", "アイネ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/09/aine-i.jpg"],
+    ["天", "メリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/10/meria-i.jpg"],
+    ["天", "アイリーン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/01/eirene-icon.jpg"],
+    ["天", "A.A.", "錆鉄の空", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/05/aa2-i.jpg"],
+    ["天", "ルミカ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/07/lumica-i.jpg"],
+    ["天", "リヴェリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/12/liberia-i.jpg"],
+    ["天", "リリー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/05/lily-i.jpg"],
+    ["天", "フォルティナ", "黄昏の約束", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/09/fortina2-icon.jpg"],
+    ["冥", "ルナリンド", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/runarindo.png"],
+    ["冥", "ヴァルリーデ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/vualri-de.png"],
+    ["冥", "A.A.", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/03/aa-icon.jpg"],
+    ["冥", "オフィーリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/03/opheria-icon.jpg"],
+    ["冥", "アームストロング", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/09/armstrong-icon.jpg"],
+    ["冥", "イリア", "神呪の魔女", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/11/illya2-shinjuiria-i.jpg"],
+    ["冥", "パラデア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/03/paladea-icon.jpg"],
+    ["冥", "カグヤ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/07/kaguya-i.jpg"],
+    ["冥", "ナターシャ", "花束の魔女", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/11/natasha2-icon.jpg"],
+    ["冥", "ネブラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/07/nebra-i.jpg"],
+    ["冥", "カーミラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/09/carmilla-kaamira-i.jpg"],
+    ["冥", "ケルベロス", "魔法のキャンディ", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/11/cerberos2-i.jpg"],
+    ["冥", "レジーナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/02/regina-i.jpg"],
+    ["冥", "エレイン", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/07/elaine-icon.jpg"],
+    ["冥", "エルフリンデ", "スペルビアの眷属", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/10/elfriede2-i.jpg"],
+    ["藍", "イリア", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/iria.png"],
+    ["藍", "アイリス", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/airisu.png"],
+    ["藍", "ロキ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/roki.png"],
+    ["紅", "アリアンロッド", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/arianrod.png"],
+    ["紅", "テオドラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/teodora.png"],
+    ["紅", "ペトラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/petora.png"],
+    ["翠", "ザラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/zara.png"],
+    ["翠", "ロザリー", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/rozari-.png"],
+    ["翠", "リブラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/ribura.png"],
+    ["黄", "スクルド", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/sukurudo.png"],
+    ["黄", "チェルナ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/tieruna.png"],
+    ["黄", "ソテイラ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/soteira.png"],
+    ["藍", "モニカ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/monika.png"],
+    ["紅", "シャーロット", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/sya-rot.png"],
+    ["翠", "シズ", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/sizu.png"],
+    ["黄", "ガルム", "", "https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/garumu.png"]
   ]
   </script>
   <script>
@@ -991,7 +1002,7 @@
         const empty = element("p", "条件に一致するキャラがいません。", "character-empty");
         container.append(filters, meta, grid, empty);
 
-        const cards = catalog.map(([elementName, name, variant]) => {
+        const cards = catalog.map(([elementName, name, variant, portraitUrl]) => {
           const fullName = variant ? `[${variant}]${name}` : name;
           const card = element("label", undefined, "character-card");
           card.dataset.element = elementName;
@@ -1000,6 +1011,15 @@
           checkbox.setAttribute("aria-label", `${fullName}、${elementName}属性`);
           const icon = element("span", name.slice(0, 2), "character-icon");
           icon.setAttribute("aria-hidden", "true");
+          const portrait = element("img", undefined, "character-portrait");
+          portrait.alt = "";
+          portrait.loading = "lazy";
+          portrait.decoding = "async";
+          portrait.referrerPolicy = "no-referrer";
+          portrait.draggable = false;
+          portrait.addEventListener("error", () => portrait.remove());
+          icon.append(portrait);
+          portrait.src = portraitUrl;
           card.append(checkbox, icon, element("span", name, "character-name"));
           const description = [elementName, variant].filter(Boolean).join(" · ");
           card.append(element("span", description, "character-variant"));
