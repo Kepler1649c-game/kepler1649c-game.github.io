@@ -414,6 +414,27 @@
     .survey-review > div { padding: 0.65rem 0.75rem; background: var(--paper); border-radius: 0.45rem; }
     .survey-review dt { color: var(--accent); font-size: 0.83rem; font-weight: 700; }
     .survey-review dd { margin: 0.2rem 0 0; white-space: pre-wrap; }
+    .opponent-party-grid { display: grid; gap: 0.55rem; }
+    .opponent-party {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-height: 4.5rem;
+      padding: 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+      background: var(--paper);
+      cursor: pointer;
+    }
+    .opponent-party:has(input:checked) { border-color: var(--accent); background: #374148; }
+    .opponent-party:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .opponent-party strong { display: block; font-size: 0.93rem; }
+    .opponent-party small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .opponent-party-portrait { width: 2.75rem; height: 2.75rem; object-fit: contain; border-radius: 0.45rem; flex: none; }
+    .opponent-detail { margin-top: 0.9rem; }
+    .opponent-detail summary { cursor: pointer; padding-block: 0.45rem; }
+    @media (min-width: 38rem) { .opponent-party-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
   </style>
 </head>
 <body>
@@ -495,8 +516,29 @@
 
         <section class="survey-step" data-survey-step hidden>
           <h2 tabindex="-1">対策したい相手</h2>
-          <p class="help">対策したいキャラをタップ。指定がなければ空欄で進めます。</p>
-          <div id="survey-opponents" class="character-picker"></div>
+          <p class="help">対策したいパーティを選んでください。複数選択でき、指定がなければ空欄で進めます。</p>
+          <fieldset class="survey-fieldset">
+            <legend class="survey-sr-only">対策したいパーティの種類</legend>
+            <div class="opponent-party-grid">
+              <label class="opponent-party" data-element="藍"><input type="checkbox" name="opponent-party" value="フロ軸藍パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/hurorense.png" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>フロ軸藍パ</strong><small>フローレンスを主力にした藍パ</small></span></label>
+              <label class="opponent-party" data-element="藍"><input type="checkbox" name="opponent-party" value="藍プリマ軸藍パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/07/primavera2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>藍プリマ軸藍パ</strong><small>［湖畔の歌姫］プリマヴェーラを主力にした藍パ</small></span></label>
+              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="コル軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2022/11/kordy.png" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>コル軸翠パ</strong><small>コルディを主力にした翠パ</small></span></label>
+              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="冬ステラ軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/12/stella2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>冬ステラ軸翠パ</strong><small>［聖なる漆黒の輝く星］ステラを軸にした翠パ</small></span></label>
+              <label class="opponent-party" data-element="翠"><input type="checkbox" name="opponent-party" value="翠フロ軸翠パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2026/08/florence2-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>翠フロ軸翠パ</strong><small>［黄昏の誓い］フローレンスを主力にした翠パ</small></span></label>
+              <label class="opponent-party" data-element="紅"><input type="checkbox" name="opponent-party" value="速攻紅パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/10/liebe-riibe-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>速攻紅パ</strong><small>先手を取って攻める紅パ</small></span></label>
+              <label class="opponent-party" data-element="紅"><input type="checkbox" name="opponent-party" value="耐久紅パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2023/06/artie-icon.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>耐久紅パ</strong><small>アーティ・モルガナなどを使う紅パ</small></span></label>
+              <label class="opponent-party" data-element="黄"><input type="checkbox" name="opponent-party" value="黄パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2025/03/rustica-i.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>黄パ</strong><small>ルスティカ・タマなどを組み込む黄パ</small></span></label>
+              <label class="opponent-party" data-element="冥"><input type="checkbox" name="opponent-party" value="ルナリンド・パラデア軸冥パ"><img class="opponent-party-portrait" src="https://gameline.jp/mementomori/wp-content/uploads/sites/354/2024/03/paladea-icon.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span><strong>ルナリンド・パラデア軸冥パ</strong><small>ルナリンドとパラデアを軸にした冥パ</small></span></label>
+              <label class="opponent-party" data-element="天"><input type="checkbox" name="opponent-party" value="天パ"><span><strong>天パ</strong><small>天属性のキャラを中心にしたパーティ</small></span></label>
+              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="魔法パ"><span><strong>魔法パ</strong><small>ソーサラーを中心にしたパーティ</small></span></label>
+              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="混合パ"><span><strong>混合パ</strong><small>複数の属性を組み合わせたパーティ</small></span></label>
+              <label class="opponent-party" data-element=""><input type="checkbox" name="opponent-party" value="その他・型がわからない"><span><strong>その他・型がわからない</strong><small>下のキャラ選択からも指定できます</small></span></label>
+            </div>
+          </fieldset>
+          <details class="opponent-detail">
+            <summary>相手のキャラを詳しく指定する（任意）</summary>
+            <div id="survey-opponents" class="character-picker"></div>
+          </details>
         </section>
 
         <section class="survey-step" data-survey-step hidden>
@@ -1124,7 +1166,8 @@
         const answers = [
           ["作りたいパーティの種類", partyType()],
           ["所持キャラ", owned.selectedNames().join("\n")],
-          ["対策したい相手", opponents.selectedNames().join("\n") || "指定なし"],
+          ["対策したいパーティ", Array.from(survey.querySelectorAll('input[name="opponent-party"]:checked'), input => input.value).join("\n") || "指定なし"],
+          ["対策したい相手のキャラ", opponents.selectedNames().join("\n") || "指定なし"],
           ["スピードルーン", inventory.join("\n") || "0個"],
         ];
         reviewList.replaceChildren();
