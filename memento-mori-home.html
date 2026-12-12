@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151e2a">
+  <meta name="description" content="メメントモリの非公式攻略サイト。リーグとギルド戦の編成、行動順チェックへの入口。">
+  <title>メメントモリ攻略</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #151e2a;
+      --paper: #1e2a39;
+      --surface: #202e3e;
+      --text: #f6f2e9;
+      --muted: #c0c9d1;
+      --line: #435368;
+      --accent: #f0d49f;
+      --accent-hover: #ffe5b4;
+      --green-bg: #30423c;
+      --amber-bg: #493922;
+      --amber: #ffd6a0;
+      --red-bg: #482f37;
+      --red: #ffbeb6;
+      --nav-height: 4.1rem;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font: 1rem/1.65 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+      overflow-wrap: anywhere;
+    }
+
+    .wrap {
+      width: min(calc(100% - 2rem), 46rem);
+      margin-inline: auto;
+    }
+
+    a { color: var(--accent); text-underline-offset: 0.2em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 6vw, 2.9rem); line-height: 1.24; }
+    h2 { font-size: 1.24rem; line-height: 1.4; }
+    h3 { font-size: 1.08rem; }
+    .intro { color: var(--muted); margin-top: 0.65rem; }
+
+    .site-header { border-bottom: 1px solid var(--line); }
+    .site-header .wrap {
+      display: flex;
+      align-items: center;
+      min-height: 3.85rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--text);
+      font-weight: 750;
+      letter-spacing: 0.03em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 1.02rem;
+      height: 1.02rem;
+      border: 1px solid var(--accent);
+      transform: rotate(45deg);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-mark::after {
+      content: "";
+      width: 0.33rem;
+      height: 0.33rem;
+      background: var(--accent);
+    }
+
+    main {
+      padding-block: 1.35rem 2rem;
+      min-height: 65vh;
+    }
+
+    .hero {
+      display: flex;
+      align-items: end;
+      min-height: clamp(12rem, 34vw, 16rem);
+      padding: clamp(1.15rem, 4.5vw, 2rem);
+      border: 1px solid #506276;
+      border-radius: 1rem;
+      background:
+        radial-gradient(circle at 87% 16%, #e6c67b 0 2px, transparent 3px),
+        radial-gradient(circle at 87% 16%, transparent 0 2.6rem, #e6c67b44 2.65rem 2.7rem, transparent 2.75rem 4.15rem, #e6c67b38 4.2rem 4.25rem, transparent 4.3rem 5.75rem, #e6c67b26 5.8rem 5.85rem, transparent 5.9rem),
+        linear-gradient(120deg, #25354a 5%, #263b50 62%, #3a4e59);
+    }
+
+    .hero h1 { letter-spacing: -0.025em; }
+    .hero p { margin-top: 0.55rem; color: #e3e5e6; }
+    .block { margin-top: 1.5rem; }
+    .card-grid, .list { margin: 0.65rem 0 0; padding: 0; list-style: none; }
+    .card-grid { display: grid; gap: 0.65rem; }
+    .list > li + li { margin-top: 0.55rem; }
+
+    .tile {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.12rem 0.7rem;
+      padding: 0.8rem 0.9rem;
+      min-height: 4.7rem;
+      border: 1px solid var(--line);
+      border-radius: 0.7rem;
+      color: var(--text);
+      background: var(--surface);
+      text-decoration: none;
+    }
+
+    .tile strong { grid-column: 1; }
+    .tile small { grid-column: 1; color: var(--muted); font-size: 0.84rem; }
+    .tile::after {
+      grid-area: 1 / 2 / 3 / 3;
+      color: var(--accent);
+      content: "→";
+      font-size: 1.2rem;
+    }
+
+    .tile:hover { background: #2c4055; border-color: #9da6a7; }
+    .tile.featured { border-color: #7b6b58; }
+    .quick-tile { min-height: 4.1rem; }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 0.7rem;
+      padding-block: 0.3rem;
+      font-size: 0.9rem;
+    }
+
+    .pending {
+      margin-top: 1.05rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      padding: 1rem;
+    }
+
+    .pending ul { margin: 0.5rem 0 0; padding-inline-start: 1.3rem; }
+    .site-footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding-block: 0.85rem calc(var(--nav-height) + var(--safe-bottom) + 1rem);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      z-index: 2;
+      inset: auto 0 0;
+      border-top: 1px solid #77808a;
+      background: #172332;
+      padding: 0 0 calc(var(--safe-bottom) + 0.22rem);
+    }
+
+    .bottom-nav .wrap {
+      width: min(100%, 46rem);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      min-height: var(--nav-height);
+    }
+
+    .bottom-nav a {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding-inline: 0.1rem;
+      color: var(--muted);
+      font-size: clamp(0.75rem, 3.3vw, 0.92rem);
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .bottom-nav a[aria-current="page"] { color: var(--accent); background: #283749; }
+    .bottom-nav a[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 27% auto;
+      border-top: 2px solid var(--accent);
+    }
+
+    .bottom-nav a:hover { color: var(--accent); }
+    .bottom-nav a:focus-visible { outline-offset: -4px; }
+
+    @media (min-width: 35rem) {
+      .card-grid { grid-template-columns: 1fr 1fr; }
+      main { padding-block-start: 2rem; }
+    }
+
+    .panel {
+      margin-top: 1.3rem;
+      padding: clamp(0.75rem, 3vw, 1.25rem);
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+      background: var(--surface);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+    }
+    .help, .assumptions, footer { color: var(--muted); font-size: 0.88rem; }
+    .help { margin-block: 0.35rem 0.75rem; }
+    .row {
+      display: grid;
+      grid-template-columns: 1.75rem minmax(0, 1.2fr) repeat(2, minmax(0, 0.75fr));
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .row + .row { margin-top: 0.45rem; }
+    .row-labels { margin-bottom: 0.25rem; color: var(--muted); font-size: 0.8rem; }
+    .row-number {
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      text-align: center;
+    }
+    input, button { font: inherit; }
+    input {
+      width: 100%;
+      min-width: 0;
+      min-height: 2.8rem;
+      padding: 0.4rem 0.45rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid #77889b;
+      border-radius: 0.4rem;
+    }
+    input[type="number"] { font-variant-numeric: tabular-nums; }
+    input::placeholder { color: var(--muted); }
+    button {
+      min-height: 2.75rem;
+      padding: 0.42rem 0.75rem;
+      border-radius: 0.45rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .primary { background: var(--accent); color: var(--page); }
+    .primary:hover { background: var(--accent-hover); }
+    .plain { background: transparent; border-color: var(--line); color: var(--text); }
+    .plain:hover { background: var(--paper); }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .error { margin-top: 0.55rem; color: var(--red); font-size: 0.88rem; }
+    .result { scroll-margin-block-start: 1rem; }
+    .result ul { padding: 0; margin: 0.6rem 0 0; list-style: none; }
+    .pair { padding-block: 0.75rem; border-top: 1px solid var(--line); }
+    .pair:last-child { padding-bottom: 0; }
+    .pair dl { margin: 0.45rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .pair dt { font-size: 0.78rem; color: var(--muted); }
+    .pair dd { margin: 0.2rem 0 0; }
+    .badge {
+      display: inline-block;
+      border-radius: 0.4rem;
+      background: var(--green-bg);
+      color: var(--accent);
+      font-size: 0.82rem;
+      padding: 0.15rem 0.4rem;
+      font-weight: 720;
+    }
+    .badge.overlap { background: var(--amber-bg); color: var(--amber); }
+    .badge.behind { background: var(--red-bg); color: var(--red); }
+    .values { margin-top: 0.2rem; font-size: 0.84rem; }
+    .assumptions { margin-top: 1rem; }
+    .assumptions summary { cursor: pointer; color: var(--text); font-weight: 700; }
+    .assumptions p { margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        メメモリ攻略
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="home" data-view="home" data-title="ホーム" aria-labelledby="home-title">
+      <div class="hero">
+        <div>
+          <h1 id="home-title" tabindex="-1">メメントモリ攻略</h1>
+          <p>編成を考える。行動順を詰める。</p>
+        </div>
+      </div>
+
+      <section class="block" aria-labelledby="home-teams-title">
+        <h2 id="home-teams-title">編成診断</h2>
+        <ul class="card-grid">
+          <li><a class="tile featured" href="#league"><strong>バトリ／レジェリ</strong><small>攻撃・守備・相手の対策</small></a></li>
+          <li><a class="tile featured" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・拠点の防衛</small></a></li>
+        </ul>
+      </section>
+
+      <section class="block" aria-labelledby="home-tools-title">
+        <h2 id="home-tools-title">すぐ使えるツール</h2>
+        <ul class="list">
+          <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>スピルン変更前後で、先行ラインを比較</small></a></li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="teams" data-view="teams" data-title="編成診断" aria-labelledby="teams-title">
+      <h1 id="teams-title" tabindex="-1">編成診断</h1>
+      <p class="intro">使いたいモードを選ぶ。</p>
+      <ul class="card-grid">
+        <li><a class="tile featured" href="#league"><strong>バトリ／レジェリ</strong><small>相手に合わせて5人の配置を考える</small></a></li>
+        <li><a class="tile featured" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・防衛の目的から編成を考える</small></a></li>
+      </ul>
+    </section>
+
+    <section id="league" data-view="teams" data-title="バトリ／レジェリ" aria-labelledby="league-title">
+      <a class="back" href="#teams">← 編成診断</a>
+      <h1 id="league-title" tabindex="-1">バトリ／レジェリ</h1>
+      <div class="pending">
+        <h2>編成診断は準備中</h2>
+        <ul>
+          <li>普段使う攻撃編成を組む</li>
+          <li>特定の相手への対策を考える</li>
+          <li>守備編成を見直す</li>
+        </ul>
+      </div>
+      <ul class="list">
+        <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>手持ち編成のスピードを比較</small></a></li>
+      </ul>
+    </section>
+
+    <section id="guild" data-view="teams" data-title="ギルバト／グラバト" aria-labelledby="guild-title">
+      <a class="back" href="#teams">← 編成診断</a>
+      <h1 id="guild-title" tabindex="-1">ギルバト／グラバト</h1>
+      <div class="pending">
+        <h2>編成診断は準備中</h2>
+        <ul>
+          <li>狙った防衛を1隊抜く</li>
+          <li>連戦で複数の防衛を抜く</li>
+          <li>拠点の防衛編成を組む</li>
+        </ul>
+      </div>
+      <ul class="list">
+        <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>進攻・防衛で使うスピードを比較</small></a></li>
+      </ul>
+    </section>
+
+    <section id="characters" data-view="characters" data-title="キャラ" aria-labelledby="characters-title">
+      <h1 id="characters-title" tabindex="-1">キャラ</h1>
+      <div class="pending">
+        <h2>キャラデータは準備中</h2>
+        <ul>
+          <li>キャラ図鑑・専用武器</li>
+          <li>スキル効果検索</li>
+          <li>性能比較</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="gacha" data-view="gacha" data-title="ガチャ" aria-labelledby="gacha-title">
+      <h1 id="gacha-title" tabindex="-1">ガチャ</h1>
+      <div class="pending">
+        <h2>ガチャデータは準備中</h2>
+        <ul>
+          <li>開催履歴・初登場一覧</li>
+          <li>復刻待ち日数</li>
+          <li>必要ダイヤの目安</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tools" data-view="tools" data-title="行動順チェック" aria-labelledby="tools-title">
+      <h1 id="tools-title" tabindex="-1">行動順チェック</h1>
+      <p class="intro">編成のスピードを変更前後で比較。狙った順に動くため、どこにあと何ポイント必要かを確認できます。</p>
+
+      <form id="comparison" class="panel">
+        <div class="panel-header">
+          <h2>先に動かしたい順に入力</h2>
+          <button type="button" id="sample" class="plain">入力例</button>
+        </div>
+        <p class="help" id="input-help">判定したいターン開始時のスピードを入力。変更後が空欄なら、変更前と同じ値を使います。</p>
+        <div class="row row-labels" aria-hidden="true">
+          <span>順</span><span>キャラ名</span><span>変更前</span><span>変更後</span>
+        </div>
+        <div id="members"></div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <div class="controls">
+          <button type="submit" class="primary">変更前後を比較</button>
+          <button type="reset" class="plain">クリア</button>
+        </div>
+      </form>
+
+      <noscript><p class="error">比較機能を使うには、ブラウザでJavaScriptを有効にしてください。</p></noscript>
+
+      <section class="panel result" id="result" aria-labelledby="result-title" tabindex="-1" hidden>
+        <h2 id="result-title">比較結果</h2>
+        <p class="help" id="result-summary"></p>
+        <ul id="pairs"></ul>
+      </section>
+
+      <details class="assumptions">
+        <summary>判定条件と参照元</summary>
+        <p>ゲーム内では各ターンの開始時点のスピードをもとに行動順が決まります。入力には、判定したい条件でルーンやバフを反映した値を使ってください。 <a href="https://mementomori.zendesk.com/hc/ja/articles/46415832296345">公式FAQ「行動」</a></p>
+        <p>先行ラインは、スピードが97.5〜102.5%の範囲で変動するというユーザー検証にもとづく推定です。先に動かしたい側の下限が次のキャラの上限を上回る、最小の整数スピードを表示します。 <a href="https://note.com/wazu_019/n/n6564a438f523">ワーズ「スピード」</a></p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">メメントモリの非公式攻略サイト</div></footer>
+
+  <nav class="bottom-nav" aria-label="サイト内メニュー">
+    <div class="wrap">
+      <a href="#home" data-tab="home">ホーム</a>
+      <a href="#teams" data-tab="teams">編成診断</a>
+      <a href="#characters" data-tab="characters">キャラ</a>
+      <a href="#gacha" data-tab="gacha">ガチャ</a>
+      <a href="#tools" data-tab="tools">ツール</a>
+    </div>
+  </nav>
+
+  <script>
+    "use strict";
+
+    const views = Array.from(document.querySelectorAll("[data-view]"));
+    const tabs = document.querySelectorAll("[data-tab]");
+
+    function renderView(moveFocus) {
+      const requestedId = window.location.hash.slice(1);
+      const selected = views.find(view => view.id === requestedId) || views[0];
+      for (const view of views) {
+        view.hidden = view !== selected;
+      }
+      for (const tab of tabs) {
+        if (tab.dataset.tab === selected.dataset.view) {
+          tab.setAttribute("aria-current", "page");
+        } else {
+          tab.removeAttribute("aria-current");
+        }
+      }
+      document.title = selected.dataset.title === "ホーム"
+        ? "メメントモリ攻略"
+        : `${selected.dataset.title} | メメントモリ攻略`;
+      if (moveFocus) {
+        window.scrollTo(0, 0);
+        selected.querySelector("h1").focus({ preventScroll: true });
+      }
+    }
+
+    window.addEventListener("hashchange", () => renderView(true));
+    for (const link of document.querySelectorAll('a[href^="#"]')) {
+      link.addEventListener("click", () => {
+        if (link.hash === window.location.hash) renderView(true);
+      });
+    }
+    renderView(false);
+  </script>
+  <script>
+    "use strict";
+
+    const maxSpeed = 1000000;
+    const memberCount = 5;
+    const formatter = new Intl.NumberFormat("ja-JP");
+    const form = document.getElementById("comparison");
+    const memberList = document.getElementById("members");
+    const result = document.getElementById("result");
+    const summary = document.getElementById("result-summary");
+    const resultPairs = document.getElementById("pairs");
+    const error = document.getElementById("error");
+
+    function element(tag, content, className) {
+      const node = document.createElement(tag);
+      if (content !== undefined) node.textContent = content;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function createInput(label, type) {
+      const input = element("input");
+      input.type = type;
+      input.setAttribute("aria-label", label);
+      if (type === "number") {
+        input.min = "1";
+        input.max = String(maxSpeed);
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.setAttribute("aria-describedby", "input-help");
+      } else {
+        input.maxLength = 32;
+        input.autocomplete = "off";
+      }
+      return input;
+    }
+
+    const rows = Array.from({ length: memberCount }, (_, index) => {
+      const position = index + 1;
+      const row = element("div", undefined, "row");
+      const number = element("span", String(position), "row-number");
+      number.setAttribute("aria-hidden", "true");
+      const name = createInput(`${position}番目のキャラ名`, "text");
+      const before = createInput(`${position}番目の変更前スピード`, "number");
+      const after = createInput(`${position}番目の変更後スピード`, "number");
+      before.placeholder = "—";
+      after.placeholder = "同じ";
+      row.append(number, name, before, after);
+      memberList.append(row);
+      return { position, name, before, after };
+    });
+
+    function comparePair(first, next) {
+      // Compare 97.5% and 102.5% using the equivalent exact ratio 39:41.
+      const target = Math.floor(next * 41 / 39) + 1;
+      const missing = Math.max(0, target - first);
+      const state = missing === 0 ? "ahead" : next * 39 > first * 41 ? "behind" : "overlap";
+      return { target, missing, state };
+    }
+
+    function resultCell(label, first, next, comparison) {
+      const cell = element("div");
+      const term = element("dt", label);
+      const definition = element("dd");
+      const labels = {
+        ahead: "先行ライン到達",
+        overlap: "順番が入れ替わる余地あり",
+        behind: "次のキャラが先行するライン",
+      };
+      const status = element("span", labels[comparison.state], `badge ${comparison.state}`);
+      const values = element("p", `${formatter.format(first)} → ${formatter.format(next)}`, "values");
+      definition.append(status, values);
+      if (comparison.missing > 0) {
+        definition.append(element("p", `先行ラインまで ＋${formatter.format(comparison.missing)}`, "values"));
+      }
+      cell.append(term, definition);
+      return cell;
+    }
+
+    function showError(message, input) {
+      error.textContent = message;
+      error.hidden = false;
+      if (input) input.focus();
+    }
+
+    function clearResult() {
+      error.hidden = true;
+      result.hidden = true;
+    }
+
+    form.addEventListener("input", clearResult);
+    form.addEventListener("reset", clearResult);
+    document.getElementById("sample").addEventListener("click", () => {
+      form.reset();
+      const example = [
+        ["妨害役", 4300, 4440],
+        ["補助役", 4150, 4150],
+        ["主力", 3950, 3900],
+      ];
+      example.forEach(([name, before, after], index) => {
+        rows[index].name.value = name;
+        rows[index].before.value = before;
+        rows[index].after.value = after;
+      });
+      form.requestSubmit();
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearResult();
+      const members = [];
+      for (const row of rows) {
+        const name = row.name.value.trim();
+        const before = row.before.valueAsNumber;
+        const after = row.after.valueAsNumber;
+        if (!name && !row.before.value && !row.after.value) continue;
+        if (!Number.isInteger(before)) {
+          showError(`${row.position}番目の変更前スピードを入力してください。`, row.before);
+          return;
+        }
+        members.push({
+          name: name || `${row.position}番目`,
+          before,
+          after: Number.isNaN(after) ? before : after,
+        });
+      }
+      if (members.length < 2) {
+        showError("比較するキャラを2体以上入力してください。", rows[0].before);
+        return;
+      }
+
+      const pairs = [];
+      let matched = 0;
+      for (let index = 0; index < members.length - 1; index += 1) {
+        const first = members[index];
+        const next = members[index + 1];
+        const before = comparePair(first.before, next.before);
+        const after = comparePair(first.after, next.after);
+        if (after.state === "ahead") matched += 1;
+        const item = element("li", undefined, "pair");
+        const heading = element("h3", `${first.name} → ${next.name}`);
+        const comparison = element("dl");
+        comparison.append(
+          resultCell("変更前", first.before, next.before, before),
+          resultCell("変更後", first.after, next.after, after),
+        );
+        item.append(heading, comparison);
+        pairs.push(item);
+      }
+      summary.textContent = `変更後は ${pairs.length}組中${matched}組が、狙った順番の推定先行ラインに到達。`;
+      resultPairs.replaceChildren(...pairs);
+      result.hidden = false;
+      result.focus();
+    });
+  </script>
+</body>
+</html>
