@@ -11,22 +11,26 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install lxml
+      - run: python -m pip install lxml playwright
+      - run: python -m playwright install --with-deps chromium
       - run: python scripts/update_rankings.py
       - run: python scripts/update_recommendations.py
+      - name: Collect anonymous world rankings
+        run: python scripts/update_world_rankings.py
       - name: Save updated snapshot
         run: |
-          if git diff --quiet -- party-rankings.json recommendation-data.json memento-mori-home.html; then
+          git add party-rankings.json recommendation-data.json world-party-rankings.json memento-mori-home.html
+          if git diff --cached --quiet; then
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add party-rankings.json recommendation-data.json memento-mori-home.html
           git commit -m "Update party recommendation snapshots"
           git push
       - name: Deploy latest site
