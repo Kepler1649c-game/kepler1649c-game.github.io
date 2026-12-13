@@ -71,7 +71,7 @@ def characters(rows):
 def ranking_players(payload):
     if not isinstance(payload, dict) or not isinstance(payload.get('PlayerData'), list):
         raise APIError('Unexpected ranking response')
-    result, identities = {}, set()
+    candidates = []
     for row in payload['PlayerData']:
         if not isinstance(row, dict):
             raise APIError('Unexpected ranking row')
@@ -81,14 +81,26 @@ def ranking_players(payload):
         if not ((type(pid) is int and pid > 0) or
                 (isinstance(pid, str) and re.fullmatch(r'[1-9][0-9]{0,23}', pid))):
             raise APIError('Missing player identifier')
-        pid = str(pid)
-        if rank in result or pid in identities:
-            raise APIError('Duplicate ranking entries')
-        identities.add(pid)
-        result[rank] = {'pid': pid, 'auto': characters(row.get('DeckCharacterInfoList'))}
-    if not result:
+        candidates.append({'pid': str(pid), 'battleRank': rank,
+                           'auto': characters(row.get('DeckCharacterInfoList'))})
+    # A ranking label is not a unique player identifier. Keep distinct players
+    # with the same reported rank; remove repeated player IDs in RAM only.
+    # Slot numbers are acquisition positions, not fabricated battle ranks.
+    candidates.sort(key=lambda item: item['battleRank'])
+    selected, identities, repeated_ids = [], set(), 0
+    for item in candidates:
+        if item['pid'] in identities:
+            repeated_ids += 1
+            continue
+        identities.add(item['pid'])
+        selected.append(item)
+    selected = selected[:100]
+    if not selected:
         raise APIError('No Battle League ranks 1..100 in API response')
-    return result
+    repeated_ranks = len(selected) - len({item['battleRank'] for item in selected})
+    print(f'Ranking validation: {len(selected)} distinct players in reported ranks 1..100; '
+          f'{repeated_ids} repeated player rows removed; {repeated_ranks} repeated rank labels retained.', flush=True)
+    return {slot: item for slot, item in enumerate(selected, 1)}
 
 def defense_party(payload, world):
     if not isinstance(payload, dict) or payload.get('WorldID') != 1000 + world:
@@ -150,7 +162,7 @@ def report(data, lookups, error=None):
         with open(summary, 'a', encoding='utf-8') as stream:
             stream.write('## ワールド別バトリ防衛編成\n\n')
             stream.write(f'今回の照会: {lookups}件。確認済み順位枠: {checked}件。100枠確認済み: {full}/{len(data["availableWorlds"])}ワールド。\n\n')
-            stream.write('各照会時点のバトリ1〜100位を順次確認します。空の防衛編成は確認済みと記録し、架空の編成で埋めません。順位変動があるため同時点の100人分ではありません。プレイヤー名・IDは保存しません。\n\n')
+            stream.write('各照会時点でAPIがバトリ1〜100位として返す別プレイヤーを最大100件、順次確認します。同順位は別プレイヤーなら残し、同じプレイヤーの重複行は除きます。確認枠は取得順の枠で、実際の順位は各データのbattleRankに保存します。空の防衛編成は確認済みと記録し、架空の編成で埋めません。順位変動があるため同時点の100人分ではありません。プレイヤー名・IDは保存しません。\n\n')
             if error:
                 stream.write(f'取得停止: {error}\n\n保存済みデータは保持しています。\n')
 
@@ -187,7 +199,7 @@ def collect(client=None, budget=None, selected=None):
                 slots = data['defenseWorlds'].get(str(world), {}).get('slots', {})
                 for rank in range(1, 101):
                     tasks.append((slots.get(str(rank), {}).get('retrievedAt', ''), rank, world))
-            tasks.sort()  # Missing slots first, round robin across all worlds.
+            tasks.sort()  # Missing acquisition slots first, round robin across all worlds.
             for _, rank, world in tasks:
                 if lookups >= budget:
                     break
@@ -199,7 +211,7 @@ def collect(client=None, budget=None, selected=None):
                 if any(str(cid) not in data['characters'] for cid in ids):
                     raise APIError('Unknown character; update character dictionary before publishing')
                 snapshot = data['defenseWorlds'].setdefault(str(world), {'slots': {}})
-                snapshot['slots'][str(rank)] = {'characters': ids, 'retrievedAt': timestamp()}
+                snapshot['slots'][str(rank)] = {'characters': ids, 'battleRank': index[rank]['battleRank'], 'retrievedAt': timestamp()}
                 refresh_summary(snapshot)
                 lookups += 1
                 data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
