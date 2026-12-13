@@ -32,7 +32,7 @@ class Client:
         if not self.key:
             raise APIError('TAMAMO_API_KEY is missing. Set the repository Actions secret.')
         self.opener = build_opener(NoRedirect())
-        self.next_defense = 0.0
+        self.next_defense = time.monotonic() + DELAY
 
     def get(self, path, query=None, defense=False):
         if defense:
@@ -163,8 +163,115 @@ def report(data, lookups, error=None):
             stream.write('## ワールド別バトリ防衛編成\n\n')
             stream.write(f'今回の照会: {lookups}件。確認済み順位枠: {checked}件。100枠確認済み: {full}/{len(data["availableWorlds"])}ワールド。\n\n')
             stream.write('各照会時点でAPIがバトリ1〜100位として返す別プレイヤーを最大100件、順次確認します。同順位は別プレイヤーなら残し、同じプレイヤーの重複行は除きます。確認枠は取得順の枠で、実際の順位は各データのbattleRankに保存します。空の防衛編成は確認済みと記録し、架空の編成で埋めません。順位変動があるため同時点の100人分ではありません。プレイヤー名・IDは保存しません。\n\n')
+            auto = data.get('automation', {})
+            if auto:
+                reasons = {'collecting': '稼働中。未取得枠を毎時の実行で続きから収集します。',
+                           'paused': '手動停止中。autoで再開できます。',
+                           'complete': '対象ワールドの100枠をすべて確認したため、自動継続を終了しました。',
+                           'api-error': 'APIエラーで自動継続を停止しました。原因を確認後、autoで再開してください。',
+                           'no-progress': '未取得枠が残っていますが取得可能な新規データがなく、自動継続を停止しました。'}
+                stream.write('自動継続: ' + reasons.get(auto.get('reason'), '未設定') + '\n\n')
+                if 'remainingSlots' in auto:
+                    stream.write(f'未確認枠: {auto["remainingSlots"]}件。空の防衛編成も確認済み枠に含まれます。\n\n')
             if error:
                 stream.write(f'取得停止: {error}\n\n保存済みデータは保持しています。\n')
+
+def missing_slots(data, targets):
+    return sum(str(slot) not in data['defenseWorlds'].get(str(world), {}).get('slots', {})
+               for world in targets for slot in range(1, 101))
+
+
+def parse_targets(data, requested):
+    try:
+        targets = sorted(set(map(int, requested.split(',')))) if requested.strip() else list(data['availableWorlds'])
+    except ValueError:
+        raise APIError('World numbers must be comma-separated integers') from None
+    if not targets or any(w not in data['availableWorlds'] for w in targets):
+        raise APIError('Requested world not in saved world list')
+    return targets
+
+
+def prepare():
+    """Configure/resume automatic collection without calling the external API."""
+    data = migrate(json.loads(DESTINATION.read_text(encoding='utf-8')))
+    before = json.dumps(data, sort_keys=True)
+    operation = os.environ.get('OPERATION', 'test')
+    auto = data.get('automation', {'enabled': False})
+    run, publish, only_missing, targets, budget = False, False, False, [], 1
+    if operation == 'pause':
+        data['automation'] = {**auto, 'enabled': False, 'reason': 'paused', 'changedAt': timestamp()}
+        publish = True
+    elif operation in ('auto', 'scheduled'):
+        if operation == 'auto':
+            targets = parse_targets(data, os.environ.get('WORLD_NUMBERS', ''))
+            try:
+                budget = int(os.environ.get('MAX_DEFENSE_LOOKUPS', '240'))
+            except ValueError:
+                raise APIError('Lookup budget must be an integer') from None
+            if not 1 <= budget <= 240:
+                raise APIError('Automatic lookup budget must be 1..240')
+            auto = {'enabled': True, 'worlds': targets, 'lookups': budget,
+                    'reason': 'collecting', 'changedAt': timestamp()}
+            data['automation'] = auto
+            publish = True
+        elif auto.get('enabled'):
+            targets = auto.get('worlds', [])
+            budget = auto.get('lookups', 240)
+            if not targets or any(w not in data['availableWorlds'] for w in targets) or type(budget) is not int or not 1 <= budget <= 240:
+                raise APIError('Invalid saved automatic collection settings')
+        if auto.get('enabled'):
+            only_missing = True
+            if missing_slots(data, targets) == 0:
+                auto.update(enabled=False, reason='complete', changedAt=timestamp())
+                publish = True
+            else:
+                run = publish = True
+    elif operation in ('test', 'collect'):
+        requested = os.environ.get('WORLD_NUMBERS', '').strip()
+        targets = parse_targets(data, requested or ('154' if operation == 'test' else ''))
+        try:
+            budget = 1 if operation == 'test' else int(os.environ.get('MAX_DEFENSE_LOOKUPS', '240'))
+        except ValueError:
+            raise APIError('Lookup budget must be an integer') from None
+        if not 1 <= budget <= 240:
+            raise APIError('Lookup budget must be 1..240')
+        run = publish = True
+    else:
+        raise APIError('Unknown operation')
+    if before != json.dumps(data, sort_keys=True):
+        save(data)
+    output = os.environ.get('GITHUB_OUTPUT')
+    if output:
+        with open(output, 'a', encoding='utf-8') as stream:
+            for key, value in {'run_collection': str(run).lower(), 'publish': str(publish).lower(),
+                               'only_missing': str(only_missing).lower(), 'lookups': str(budget),
+                               'worlds': ','.join(map(str, targets))}.items():
+                stream.write(f'{key}={value}\n')
+    print(f'Automatic collection: {data.get("automation", {}).get("reason", "not-enabled")}; run batch: {run}', flush=True)
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary and not run:
+        with open(summary, 'a', encoding='utf-8') as stream:
+            reason = data.get('automation', {}).get('reason', 'not-enabled')
+            stream.write(f'自動収集: {reason}。今回はAPI照会を行いません。\n')
+    return True
+
+
+def finish_automatic_batch(data, targets, lookups, failed=False):
+    if os.environ.get('ONLY_MISSING', '').lower() != 'true':
+        return
+    auto = data.get('automation')
+    if not auto or not auto.get('enabled'):
+        return
+    remaining = missing_slots(data, targets)
+    auto['remainingSlots'] = remaining
+    if failed or remaining == 0 or lookups == 0:
+        auto.update(enabled=False, reason='api-error' if failed else 'complete' if remaining == 0 else 'no-progress',
+                    changedAt=timestamp())
+        print(f'Automatic collection stopped: {auto["reason"]}; remaining slots: {remaining}', flush=True)
+    else:
+        auto['reason'] = 'collecting'
+        print(f'Next hourly batch will resume automatically; remaining slots: {remaining}', flush=True)
+
 
 def collect(client=None, budget=None, selected=None):
     data = migrate(json.loads(DESTINATION.read_text(encoding='utf-8')))
@@ -172,10 +279,10 @@ def collect(client=None, budget=None, selected=None):
     if not 0 <= budget <= 240:
         raise APIError('MAX_DEFENSE_LOOKUPS must be 0..240')
     requested = os.environ.get('WORLD_NUMBERS', '').strip() if selected is None else selected
-    targets = sorted(set(map(int, requested.split(',')))) if requested else list(data['availableWorlds'])
-    if not targets or any(w not in data['availableWorlds'] for w in targets):
-        raise APIError('Requested world not in saved world list')
+    targets = parse_targets(data, requested)
+    only_missing = os.environ.get('ONLY_MISSING', '').lower() == 'true'
     lookups = 0
+    deadline = time.monotonic() + 45 * 60
     try:
         client = client or Client(os.environ.get('TAMAMO_API_KEY', ''))
         indexes = {}
@@ -198,10 +305,15 @@ def collect(client=None, budget=None, selected=None):
             for world in targets:
                 slots = data['defenseWorlds'].get(str(world), {}).get('slots', {})
                 for rank in range(1, 101):
+                    if only_missing and str(rank) in slots:
+                        continue
                     tasks.append((slots.get(str(rank), {}).get('retrievedAt', ''), rank, world))
             tasks.sort()  # Missing acquisition slots first, round robin across all worlds.
             for _, rank, world in tasks:
                 if lookups >= budget:
+                    break
+                if time.monotonic() >= deadline:
+                    print('Batch time budget reached; checkpoints will be saved for the next run.', flush=True)
                     break
                 index = get_index(world)
                 if rank not in index:
@@ -216,19 +328,22 @@ def collect(client=None, budget=None, selected=None):
                 lookups += 1
                 data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
                 save(data)
+        finish_automatic_batch(data, targets, lookups)
         data['lastRun'] = {'at': timestamp(), 'status': 'ok'}
         save(data)
         report(data, lookups)
         return True
-    except APIError as exc:
+    except Exception as exc:
+        safe_error = str(exc) if isinstance(exc, APIError) else f'Internal {type(exc).__name__}; saved data retained'
+        finish_automatic_batch(data, targets, lookups, failed=True)
         data['lastRun'] = {'at': timestamp(), 'status': 'error'}
         save(data)
-        report(data, lookups, str(exc))
+        report(data, lookups, safe_error)
         return False
 
 if __name__ == '__main__':
     try:
-        sys.exit(0 if collect() else 1)
+        sys.exit(0 if (prepare() if sys.argv[1:] == ['--prepare'] else collect()) else 1)
     except (APIError, ValueError, OSError):
         print('::error::Invalid configuration or saved snapshot. Nothing was replaced.', flush=True)
         sys.exit(1)
