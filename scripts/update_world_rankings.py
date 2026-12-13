@@ -1,230 +1,222 @@
-"""Collect public, rendered Japan Battle League parties without player identities.
-
-Uses the same World / Battle League view as a visitor to tamamo.dev.
-If that public view cannot be loaded, uses Maintenance Mori's documented
-arena API instead (currently 20 entries, not 100). Cached character names
-are sufficient when the character-list page is unavailable.
-Requires: pip install playwright; python -m playwright install --with-deps chromium
-Optional WORLD_NUMBERS=154,155 limits a manual diagnostic run.
+"""Documented Tamamo GET APIs. Key stays in TAMAMO_API_KEY, IDs in RAM only.
+getRanking decks are AUTO-BATTLE. getPlayerComps/getBL supplies BLDefense.
+No paid reload endpoint. One defense request at a time, 10.1s after response.
 """
-import asyncio
 from collections import Counter
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError
 import re
-
-from playwright.async_api import async_playwright
+import sys
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-DESTINATION = ROOT / "world-party-rankings.json"
-BASE = "https://tamamo.dev"
+DESTINATION = ROOT / 'world-party-rankings.json'
+API = 'https://api.tamamo.dev'
+DELAY = 10.1
 
-# Deliberately return only character IDs. Never serialize player links/text/IDs.
-READ_PARTIES = r"""() => Array.from(document.querySelectorAll('a[href*="PlayerInfo?"]'))
- .slice(0,100).map(a => Array.from(a.querySelectorAll('img[src*="CharacterIcon/"]'))
- .map(i => Number((i.getAttribute('src').match(/CHR_(\d+)/)||[])[1])))"""
-READ_CHARACTERS = r"""() => Object.fromEntries(Array.from(
- document.querySelectorAll('a[href*="CharacterDetail/"]')).map(a => [
- a.getAttribute('href').match(/CharacterDetail\/(\d+)/)[1], a.textContent.trim()]))"""
-READ_WORLDS = """() => Array.from(document.querySelector('#world-selector').options)
- .map(o => Number(o.value)).filter(v => v>1000 && v<2000).map(v => v-1000)"""
+class APIError(Exception):
+    """Safe message, never containing requests, response bodies, keys or IDs."""
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise APIError('API redirect refused; authentication not forwarded')
 
-def aggregate(rows):
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
-        raise ValueError("No public ranking entries")
-    if any(not isinstance(row, list) or not 1 <= len(row) <= 5
-           or any(type(cid) is not int or not 1 <= cid <= 9999 for cid in row)
-           or len(set(row)) != len(row) for row in rows):
-        raise ValueError("Unexpected character slots; previous snapshot preserved")
-    counts = Counter(tuple(sorted(row)) for row in rows)
-    return [{"rank": i+1, "characters": list(ids), "count": count}
-            for i, (ids, count) in enumerate(sorted(counts.items(), key=lambda x: (-x[1], x[0])))]
+class Client:
+    def __init__(self, key):
+        self.key = key.strip()
+        if not self.key:
+            raise APIError('TAMAMO_API_KEY is missing. Set the repository Actions secret.')
+        self.opener = build_opener(NoRedirect())
+        self.next_defense = 0.0
 
+    def get(self, path, query=None, defense=False):
+        if defense:
+            time.sleep(max(0, self.next_defense - time.monotonic()))
+        request = Request(API + path + ('?' + urlencode(query) if query else ''), headers={
+            'Authorization': 'ApiKey ' + self.key, 'Accept': 'application/json',
+            'User-Agent': 'MementoMori-party-guide/3.0'})
+        try:
+            with self.opener.open(request, timeout=30) as response:
+                raw = response.read(12_000_001)
+            if len(raw) > 12_000_000:
+                raise APIError('API response exceeds size limit')
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or payload.get('status') != 200:
+                raise APIError('API did not return status 200; saved data retained')
+            return payload.get('data')
+        except HTTPError as exc:
+            raise APIError(f'API HTTP {exc.code}; stopped without retrying or changing routes') from None
+        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise APIError(f'API {type(exc).__name__}; saved data retained') from None
+        finally:
+            if defense:
+                self.next_defense = time.monotonic() + DELAY
 
-def save(data):
-    encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    temp = DESTINATION.with_suffix(".tmp")
-    temp.write_text(encoded + "\n", encoding="utf-8")
-    os.replace(temp, DESTINATION)
-    target = ROOT / "memento-mori-home.html"
-    if target.exists():
-        source = target.read_text(encoding="utf-8")
-        pattern = r'(<script type="application/json" id="world-party-ranking-snapshot">).*?(</script>)'
-        if re.search(pattern, source, re.S):
-            source = re.sub(pattern, lambda m: m[1]+encoded.replace("<", "\\u003c")+m[2], source, count=1, flags=re.S)
-            tmp = target.with_suffix(".tmp")
-            tmp.write_text(source, encoding="utf-8")
-            os.replace(tmp, target)
+def timestamp():
+    return datetime.now(timezone.utc).isoformat()
 
+def characters(rows):
+    if not isinstance(rows, list) or not 0 <= len(rows) <= 5:
+        raise APIError('Unexpected party structure')
+    ids = [r.get('CharacterId') if isinstance(r, dict) else None for r in rows]
+    if any(type(cid) is not int or not 1 <= cid <= 9999 for cid in ids) or len(set(ids)) != len(ids):
+        raise APIError('Unexpected character IDs')
+    return ids
 
-API = "https://api.mentemori.icu"
-
-
-def request_json(path):
-    request = Request(API+path, headers={"Accept": "application/json",
-        "User-Agent": "MementoMori-anonymous-party-ranking/1.1"})
-    with urlopen(request, timeout=25) as response:
-        payload = response.read(8_000_001)
-    if len(payload) > 8_000_000:
-        raise ValueError("API response too large")
-    result = json.loads(payload)
-    if result.get("status") != 200:
-        raise ValueError("API status is not 200")
+def ranking_players(payload):
+    if not isinstance(payload, dict) or not isinstance(payload.get('PlayerData'), list):
+        raise APIError('Unexpected ranking response')
+    result, identities = {}, set()
+    for row in payload['PlayerData']:
+        if not isinstance(row, dict):
+            raise APIError('Unexpected ranking row')
+        rank, pid = row.get('BattleLeagueRanking'), row.get('PlayerId')
+        if type(rank) is not int or not 1 <= rank <= 100:
+            continue
+        if not ((type(pid) is int and pid > 0) or
+                (isinstance(pid, str) and re.fullmatch(r'[1-9][0-9]{0,23}', pid))):
+            raise APIError('Missing player identifier')
+        pid = str(pid)
+        if rank in result or pid in identities:
+            raise APIError('Duplicate ranking entries')
+        identities.add(pid)
+        result[rank] = {'pid': pid, 'auto': characters(row.get('DeckCharacterInfoList'))}
+    if not result:
+        raise APIError('No Battle League ranks 1..100 in API response')
     return result
 
+def defense_party(payload, world):
+    if not isinstance(payload, dict) or payload.get('WorldID') != 1000 + world:
+        raise APIError('Unexpected defense world')
+    comps = payload.get('Comps')
+    if not isinstance(comps, dict) or 'BLDefense' not in comps:
+        raise APIError('BLDefense missing; auto-battle will not be substituted')
+    return characters(comps['BLDefense'])
 
-def api_rows(payload):
-    """Public arena API currently provides 20 entries, not the site's 100."""
-    players = payload.get("data")
-    if not isinstance(players, list) or not 1 <= len(players) <= 100:
-        raise ValueError("API returned no ranking entries")
-    rows = [[character.get("CharacterId") for character in player.get("UserCharacterInfoList", [])]
-            for player in players]
-    aggregate(rows)  # validate before accepting the response
-    stamp = payload.get("timestamp")
-    if not isinstance(stamp, (int, float)) or stamp <= 0:
-        raise ValueError("API data timestamp missing")
-    return rows, datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+def aggregate(rows):
+    counts = Counter(tuple(sorted(ids)) for ids in rows if ids)
+    return [{'rank': i+1, 'characters': list(ids), 'count': n}
+            for i, (ids, n) in enumerate(sorted(counts.items(), key=lambda item: (-item[1], item[0])))]
 
+def migrate(data):
+    if data.get('schema') == 1:
+        for snapshot in data.get('worlds', {}).values():
+            snapshot['deckType'] = 'auto-battle'
+            snapshot['selection'] = data.get('sampling', 'legacy-published-order')
+        data.update(schema=2, sampling='ranked-auto-decks', defenseWorlds={})
+        data.pop('failedWorlds', None)
+    if data.get('schema') != 2 or data.get('mode') != 'battle':
+        raise APIError('Unsupported saved data')
+    if not data.get('characters') or not isinstance(data.get('availableWorlds'), list):
+        raise APIError('Upload supplied world-party-rankings.json first')
+    data.setdefault('defenseWorlds', {})
+    return data
 
-class PublicPageError(Exception):
-    def __init__(self, status):
-        self.http_status = status
-        super().__init__("Public page unavailable")
+def refresh_summary(snapshot):
+    slots = snapshot['slots']
+    times = [r['retrievedAt'] for r in slots.values()]
+    snapshot.update(checkedRanks=len(slots), entries=sum(bool(r['characters']) for r in slots.values()),
+        parties=aggregate([r['characters'] for r in slots.values()]), oldestAt=min(times),
+        retrievedAt=max(times), deckType='battle-defense')
 
+def save(data):
+    encoded = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    temporary = DESTINATION.with_suffix('.tmp')
+    temporary.write_text(encoded+'\n', encoding='utf-8')
+    os.replace(temporary, DESTINATION)
+    target = ROOT / 'memento-mori-home.html'
+    if target.exists():
+        source = target.read_text(encoding='utf-8')
+        pattern = r'(<script type="application/json" id="world-party-ranking-snapshot">).*?(</script>)'
+        if re.search(pattern, source, re.S):
+            source = re.sub(pattern, lambda m: m[1]+encoded.replace('<', '\\u003c')+m[2], source, count=1, flags=re.S)
+            temporary = target.with_suffix('.tmp')
+            temporary.write_text(source, encoding='utf-8')
+            os.replace(temporary, target)
 
-def error_kind(exc):
-    if isinstance(exc, PublicPageError):
-        return f"HTTP {exc.http_status}"
-    return f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
+def report(data, lookups, error=None):
+    checked = sum(s['checkedRanks'] for s in data['defenseWorlds'].values())
+    full = sum(s['checkedRanks'] == 100 for s in data['defenseWorlds'].values())
+    print(f'Defense lookups: {lookups}; saved rank slots: {checked}; 100/100 checked: {full}/{len(data["availableWorlds"])} worlds.', flush=True)
+    if error:
+        print('::error::'+error, flush=True)
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary:
+        with open(summary, 'a', encoding='utf-8') as stream:
+            stream.write('## ワールド別バトリ防衛編成\n\n')
+            stream.write(f'今回の照会: {lookups}件。確認済み順位枠: {checked}件。100枠確認済み: {full}/{len(data["availableWorlds"])}ワールド。\n\n')
+            stream.write('各照会時点のバトリ1〜100位を順次確認します。空の防衛編成は確認済みと記録し、架空の編成で埋めません。順位変動があるため同時点の100人分ではありません。プレイヤー名・IDは保存しません。\n\n')
+            if error:
+                stream.write(f'取得停止: {error}\n\n保存済みデータは保持しています。\n')
 
+def collect(client=None, budget=None, selected=None):
+    data = migrate(json.loads(DESTINATION.read_text(encoding='utf-8')))
+    budget = int(os.environ.get('MAX_DEFENSE_LOOKUPS', '240')) if budget is None else budget
+    if not 0 <= budget <= 240:
+        raise APIError('MAX_DEFENSE_LOOKUPS must be 0..240')
+    requested = os.environ.get('WORLD_NUMBERS', '').strip() if selected is None else selected
+    targets = sorted(set(map(int, requested.split(',')))) if requested else list(data['availableWorlds'])
+    if not targets or any(w not in data['availableWorlds'] for w in targets):
+        raise APIError('Requested world not in saved world list')
+    lookups = 0
+    try:
+        client = client or Client(os.environ.get('TAMAMO_API_KEY', ''))
+        indexes = {}
+        def get_index(world):
+            if world not in indexes:
+                result = client.get(f'/getRanking/{1000+world}', {
+                    'ranking': 1, 'display': 7, 'count': 100, 'start': 0, 'isdeckminify': 'false'})
+                indexes[world] = ranking_players(result)
+                rows = [p['auto'] for p in indexes[world].values()]
+                if len(rows) == 100 and all(rows) and all(str(cid) in data['characters'] for r in rows for cid in r):
+                    data['worlds'][str(world)] = {'retrievedAt': timestamp(), 'deckType': 'auto-battle',
+                        'selection': 'battle-ranks-1-100', 'sourceKind': 'tamamo-api', 'entries': 100,
+                        'parties': aggregate(rows)}
+            return indexes[world]
+        if budget == 0:
+            for world in targets:
+                get_index(world)
+        else:
+            tasks = []
+            for world in targets:
+                slots = data['defenseWorlds'].get(str(world), {}).get('slots', {})
+                for rank in range(1, 101):
+                    tasks.append((slots.get(str(rank), {}).get('retrievedAt', ''), rank, world))
+            tasks.sort()  # Missing slots first, round robin across all worlds.
+            for _, rank, world in tasks:
+                if lookups >= budget:
+                    break
+                index = get_index(world)
+                if rank not in index:
+                    continue
+                payload = client.get('/getPlayerComps', {'PlayerID': index[rank]['pid'], 'getMode': 0, 'getBL': 1}, defense=True)
+                ids = defense_party(payload, world)
+                if any(str(cid) not in data['characters'] for cid in ids):
+                    raise APIError('Unknown character; update character dictionary before publishing')
+                snapshot = data['defenseWorlds'].setdefault(str(world), {'slots': {}})
+                snapshot['slots'][str(rank)] = {'characters': ids, 'retrievedAt': timestamp()}
+                refresh_summary(snapshot)
+                lookups += 1
+                data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
+                save(data)
+        data['lastRun'] = {'at': timestamp(), 'status': 'ok'}
+        save(data)
+        report(data, lookups)
+        return True
+    except APIError as exc:
+        data['lastRun'] = {'at': timestamp(), 'status': 'error'}
+        save(data)
+        report(data, lookups, str(exc))
+        return False
 
-async def navigate(page, url):
-    response = await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-    if response is None or not response.ok:
-        raise PublicPageError(response.status if response else "unknown")
-    return response
-
-
-async def collect():
-    now = datetime.now(timezone.utc)
-    data = json.loads(DESTINATION.read_text()) if DESTINATION.exists() else {
-        "schema": 1, "mode": "battle", "availableWorlds": [], "characters": {}, "worlds": {}}
-    failures, successes = [], []
-    requested = os.environ.get("WORLD_NUMBERS")
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(headless=True)
-        context = await browser.new_context(locale="ja-JP")
-        # Keep normal loading: image-dependent scripts may control list rendering.
-        index = await context.new_page()
-        try:
-            print("Refreshing character names (optional; cached names remain usable)", flush=True)
-            await navigate(index, BASE+"/CharacterList")
-            await index.wait_for_selector('a[href*="CharacterDetail/"]', state="attached", timeout=15000)
-            characters = await index.evaluate(READ_CHARACTERS)
-            if len(characters) >= 50:
-                data["characters"].update(characters)
-            else:
-                print("Character list incomplete; using cached character names", flush=True)
-        except Exception as exc:
-            print(f"Character list: {error_kind(exc)}; using cached character names", flush=True)
-        if not data["characters"]:
-            raise ValueError("No cached character names; upload world-party-rankings.json first")
-
-        # Probe once. A page denial is not retried through fingerprints or proxies.
-        rendered_available = False
-        try:
-            await navigate(index, BASE+"/Rankings?world=1154&ranking=1&display=7")
-            await index.wait_for_function("""() => document.querySelector('#world-selector')?.options.length>2
-              && document.querySelector('#search-exec') && !document.querySelector('#search-exec').disabled
-              && document.querySelectorAll('a[href*=\"PlayerInfo?\"]').length>0""", timeout=20000)
-            worlds = sorted(set(await index.evaluate(READ_WORLDS)))
-            if worlds:
-                data["availableWorlds"] = sorted(set(worlds) | {int(w) for w in data["worlds"]})
-                rendered_available = True
-            print("Public ranking page ready (up to 100 entries per world)", flush=True)
-        except Exception as exc:
-            print(f"Public ranking page: {error_kind(exc)}; checking documented public API", flush=True)
-            try:
-                payload = await asyncio.to_thread(request_json, "/worlds")
-                worlds = sorted({int(row["world_id"])-1000 for row in payload["data"]
-                    if 1000 < int(row["world_id"]) < 2000 and row.get("ranking")})
-                if worlds:
-                    data["availableWorlds"] = sorted(set(worlds) | {int(w) for w in data["worlds"]})
-            except Exception as api_exc:
-                print(f"API world index: {error_kind(api_exc)}; using saved world list", flush=True)
-        await index.close()
-        targets = [int(v) for v in requested.split(",")] if requested else data["availableWorlds"]
-        if not targets or any(w not in data["availableWorlds"] for w in targets):
-            raise ValueError("Requested world not listed")
-        semaphore = asyncio.Semaphore(2)
-        stopped = False
-
-        async def one(world):
-            nonlocal stopped, rendered_available
-            old = data["worlds"].get(str(world))
-            if old and not requested:
-                age = now-datetime.fromisoformat(old["retrievedAt"])
-                if age.total_seconds() < 20*3600:
-                    return
-            async with semaphore:
-                if stopped:
-                    failures.append(world)
-                    return
-                rows, source, data_at = None, None, None
-                if rendered_available:
-                    page = await context.new_page()
-                    try:
-                        await navigate(page, f"{BASE}/Rankings?world={1000+world}&ranking=1&display=7")
-                        await page.wait_for_function("""wid => document.querySelector('#world-selector')?.value===String(wid)
-                          && document.querySelector('#search-exec') && !document.querySelector('#search-exec').disabled
-                          && document.querySelectorAll('a[href*=\"PlayerInfo?\"]').length>0""",
-                          arg=1000+world, timeout=20000)
-                        rows = await page.evaluate(READ_PARTIES)
-                        aggregate(rows)
-                        source = "rendered-ranking"
-                    except Exception as exc:
-                        rendered_available = False
-                        print(f"W{world} public page: {error_kind(exc)}; switching to public API", flush=True)
-                        rows = None
-                    finally:
-                        await page.close()
-                try:
-                    if rows is None:
-                        payload = await asyncio.to_thread(request_json, f"/{1000+world}/arena/latest")
-                        rows, data_at = api_rows(payload)
-                        source = "arena-api"
-                    parties = aggregate(rows)
-                    missing = {str(cid) for row in rows for cid in row} - data["characters"].keys()
-                    if missing:
-                        raise ValueError("Character names not available for new IDs")
-                    data["worlds"][str(world)] = {"retrievedAt": datetime.now(timezone.utc).isoformat(),
-                        "dataAt": data_at, "entries": len(rows), "parties": parties, "sourceKind": source}
-                    successes.append(world)
-                    print(f"W{world}: {len(rows)} entries, {len(parties)} anonymous parties ({source})", flush=True)
-                except Exception as exc:
-                    failures.append(world)
-                    if len(failures) >= 4 and not successes:
-                        stopped = True
-                    print(f"W{world}: {error_kind(exc)}; previous snapshot retained", flush=True)
-                finally:
-                    await asyncio.sleep(0.5)
-        await asyncio.gather(*(one(world) for world in targets))
-        await browser.close()
-    if failures and not successes:
-        raise ValueError("Both public page and public API unavailable; previous files preserved. See preceding HTTP/timeout messages.")
-    if not data["worlds"]:
-        raise ValueError("No ranking data collected")
-    data["checkedAt"] = now.isoformat()
-    data["failedWorlds"] = sorted(failures)
-    save(data)
-    print(f"Saved {len(data['worlds'])} worlds; {len(failures)} unavailable", flush=True)
-
-
-if __name__ == "__main__":
-    asyncio.run(collect())
+if __name__ == '__main__':
+    try:
+        sys.exit(0 if collect() else 1)
+    except (APIError, ValueError, OSError):
+        print('::error::Invalid configuration or saved snapshot. Nothing was replaced.', flush=True)
+        sys.exit(1)
