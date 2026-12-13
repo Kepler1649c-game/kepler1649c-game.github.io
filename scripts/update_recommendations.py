@@ -90,6 +90,34 @@ def collect(mode, page, scope):
             "coverage": "各染め検索の上位30件と全体ランキング掲載分",
             "parties": sorted(parties.values(), key=lambda p: (-p['count'], p['characters']))}
 
+def first_turn_speed_rules(raw_rules):
+    """Normalize verified first-turn effects; exclude effects that act after order selection."""
+    if not isinstance(raw_rules, list) or not raw_rules:
+        raise ValueError("Speed buff data unavailable")
+    result = []
+    for original in raw_rules:
+        rule = json.loads(json.dumps(original))
+        if not all(k in rule for k in ('characterId', 'trigger', 'target', 'percent')):
+            raise ValueError("Malformed speed buff rule")
+        if not isinstance(rule['percent'], (int, float)) or not 0 <= rule['percent'] <= 1000:
+            raise ValueError("Invalid speed buff percent")
+        # Skuld's active heal buffs its targets after T1 order selection; it is not a start-of-battle self buff.
+        if str(rule['characterId']) == '804':
+            continue
+        # Artoria's slowest-red speed buff is unlocked by exclusive weapon Lv2 (UR), not SSR.
+        if str(rule['characterId']) == '178':
+            rule['trigger'] = {'type': 'all', 'conditions': [
+                {'type': 'exclusive_weapon_rarity', 'rarity': 'UR'}, rule['trigger']]}
+        # Lucille is +5% without UR and +20% with exclusive Lv2; do not grant the upgrade to SSR.
+        if (str(rule['characterId']) == '186' and rule['percent'] == 20
+                and rule['trigger'].get('type') == 'always'):
+            result.append({**rule, 'name': '紅の味方（基本効果）', 'percent': 5})
+            result.append({**rule, 'name': '紅の味方（専用Lv2強化）', 'percent': 15,
+                           'trigger': {'type': 'exclusive_weapon_rarity', 'rarity': 'UR'}})
+            continue
+        result.append(rule)
+    return result
+
 def main():
     battle = fetch('/mementomori/party_search/')
     legend = fetch('/mementomori/legend_league/party_search/')
@@ -111,7 +139,9 @@ def main():
         else:
             modes[mode] = collect(mode, page, scope)
     output = {"schema": 1, "checkedAt": datetime.now(ZoneInfo('Asia/Tokyo')).isoformat(),
-              "characters": characters, "runeEffects": bootstrap['runeEffectMap'], "modes": modes}
+              "characters": characters, "runeEffects": bootstrap['runeEffectMap'],
+              "speedBuffRules": first_turn_speed_rules(bootstrap.get('speedBuffRules')),
+              "speedBuffModel": "turn1-max-skill-v1", "modes": modes}
     for mode in modes:
         if old.get('modes', {}).get(mode, {}).get('date', '') > modes[mode]['date']:
             raise ValueError("Refusing older recommendation data")
