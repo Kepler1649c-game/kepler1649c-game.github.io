@@ -22,6 +22,9 @@ DELAY = 10.1
 class APIError(Exception):
     """Safe message, never containing requests, response bodies, keys or IDs."""
 
+class DefenseUnavailable(APIError):
+    """A player's response lacks defense data; not an empty confirmed defense."""
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise APIError('API redirect refused; authentication not forwarded')
@@ -68,7 +71,7 @@ def characters(rows):
         raise APIError('Unexpected character IDs')
     return ids
 
-def ranking_players(payload):
+def ranking_players(payload, allow_empty=False):
     if not isinstance(payload, dict) or not isinstance(payload.get('PlayerData'), list):
         raise APIError('Unexpected ranking response')
     candidates = []
@@ -95,7 +98,7 @@ def ranking_players(payload):
         identities.add(item['pid'])
         selected.append(item)
     selected = selected[:100]
-    if not selected:
+    if not selected and not allow_empty:
         raise APIError('No Battle League ranks 1..100 in API response')
     repeated_ranks = len(selected) - len({item['battleRank'] for item in selected})
     print(f'Ranking validation: {len(selected)} distinct players in reported ranks 1..100; '
@@ -106,8 +109,8 @@ def defense_party(payload, world):
     if not isinstance(payload, dict) or payload.get('WorldID') != 1000 + world:
         raise APIError('Unexpected defense world')
     comps = payload.get('Comps')
-    if not isinstance(comps, dict) or 'BLDefense' not in comps:
-        raise APIError('BLDefense missing; auto-battle will not be substituted')
+    if not isinstance(comps, dict) or comps.get('BLDefense') is None:
+        raise DefenseUnavailable('BLDefense unavailable; not counted as a confirmed empty defense')
     return characters(comps['BLDefense'])
 
 def aggregate(rows):
@@ -164,6 +167,9 @@ def report(data, lookups, error=None):
             stream.write(f'今回の照会: {lookups}件。確認済み順位枠: {checked}件。100枠確認済み: {full}/{len(data["availableWorlds"])}ワールド。\n\n')
             stream.write('各照会時点でAPIがバトリ1〜100位として返す別プレイヤーを最大100件、順次確認します。同順位は別プレイヤーなら残し、同じプレイヤーの重複行は除きます。確認枠は取得順の枠で、実際の順位は各データのbattleRankに保存します。空の防衛編成は確認済みと記録し、架空の編成で埋めません。順位変動があるため同時点の100人分ではありません。プレイヤー名・IDは保存しません。\n\n')
             auto = data.get('automation', {})
+            deferred = sum(len(rows) for rows in data.get('deferredDefense', {}).values())
+            if deferred:
+                stream.write(f'防衛データが応答に含まれず未確認のまま保留: {deferred}枠。空編成・取得成功としては数えていません。ほかの取得を続けます。\n\n')
             if auto:
                 reasons = {'collecting': '稼働中。未取得枠を毎時の実行で続きから収集します。',
                            'paused': '手動停止中。autoで再開できます。',
@@ -175,6 +181,17 @@ def report(data, lookups, error=None):
                     stream.write(f'未確認枠: {auto["remainingSlots"]}件。空の防衛編成も確認済み枠に含まれます。\n\n')
             if error:
                 stream.write(f'取得停止: {error}\n\n保存済みデータは保持しています。\n')
+
+def deferred_recent(data, world, slot):
+    row = data.get('deferredDefense', {}).get(str(world), {}).get(str(slot))
+    if not row:
+        return False
+    try:
+        at = datetime.fromisoformat(row['observedAt'])
+        return (datetime.now(timezone.utc) - at).total_seconds() < 24 * 3600
+    except (KeyError, ValueError, TypeError):
+        return False
+
 
 def missing_slots(data, targets):
     return sum(str(slot) not in data['defenseWorlds'].get(str(world), {}).get('slots', {})
@@ -288,9 +305,29 @@ def collect(client=None, budget=None, selected=None):
         indexes = {}
         def get_index(world):
             if world not in indexes:
-                result = client.get(f'/getRanking/{1000+world}', {
-                    'ranking': 1, 'display': 7, 'count': 100, 'start': 0, 'isdeckminify': 'false'})
-                indexes[world] = ranking_players(result)
+                # The first 100 returned profiles need not contain 100 eligible
+                # battle ranks. Expand the documented count parameter, bounded
+                # by the public UI's 3000-profile limit. Never change rank criteria.
+                indexes[world] = {}
+                returned = requested_count = 0
+                for requested_count in (100, 500, 1500, 3000):
+                    result = client.get(f'/getRanking/{1000+world}', {
+                        'ranking': 1, 'display': 7, 'count': requested_count,
+                        'start': 0, 'isdeckminify': 'false'})
+                    current = ranking_players(result, allow_empty=True)
+                    # Preserve previously seen distinct IDs only in memory.
+                    merged = {r['pid']: r for r in indexes[world].values()}
+                    merged.update({r['pid']: r for r in current.values()})
+                    selected_rows = sorted(merged.values(), key=lambda r:r['battleRank'])[:100]
+                    indexes[world] = dict(enumerate(selected_rows, 1))
+                    returned = len(result['PlayerData'])
+                    if len(indexes[world]) >= 100 or returned < requested_count:
+                        break
+                data.setdefault('rankingCoverage', {})[str(world)] = {
+                    'observedAt': timestamp(), 'eligibleCandidates': len(indexes[world]),
+                    'requestedProfiles': requested_count, 'returnedProfiles': returned}
+                print(f'W{world}: {len(indexes[world])}/100 eligible candidates; '
+                      f'profile count requested: {requested_count}; returned: {returned}', flush=True)
                 rows = [p['auto'] for p in indexes[world].values()]
                 if len(rows) == 100 and all(rows) and all(str(cid) in data['characters'] for r in rows for cid in r):
                     data['worlds'][str(world)] = {'retrievedAt': timestamp(), 'deckType': 'auto-battle',
@@ -305,7 +342,7 @@ def collect(client=None, budget=None, selected=None):
             for world in targets:
                 slots = data['defenseWorlds'].get(str(world), {}).get('slots', {})
                 for rank in range(1, 101):
-                    if only_missing and str(rank) in slots:
+                    if only_missing and (str(rank) in slots or deferred_recent(data, world, rank)):
                         continue
                     tasks.append((slots.get(str(rank), {}).get('retrievedAt', ''), rank, world))
             tasks.sort()  # Missing acquisition slots first, round robin across all worlds.
@@ -319,13 +356,24 @@ def collect(client=None, budget=None, selected=None):
                 if rank not in index:
                     continue
                 payload = client.get('/getPlayerComps', {'PlayerID': index[rank]['pid'], 'getMode': 0, 'getBL': 1}, defense=True)
-                ids = defense_party(payload, world)
+                lookups += 1  # Every successful API response consumes the budget.
+                try:
+                    ids = defense_party(payload, world)
+                except DefenseUnavailable:
+                    data.setdefault('deferredDefense', {}).setdefault(str(world), {})[str(rank)] = {
+                        'observedAt': timestamp(), 'battleRank': index[rank]['battleRank'],
+                        'reason': 'BLDefense-missing'}
+                    data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
+                    save(data)
+                    print(f'W{world} acquisition slot {rank}: defense unavailable; '
+                          'left unconfirmed and deferred for 24 hours. Continuing.', flush=True)
+                    continue
                 if any(str(cid) not in data['characters'] for cid in ids):
                     raise APIError('Unknown character; update character dictionary before publishing')
                 snapshot = data['defenseWorlds'].setdefault(str(world), {'slots': {}})
                 snapshot['slots'][str(rank)] = {'characters': ids, 'battleRank': index[rank]['battleRank'], 'retrievedAt': timestamp()}
                 refresh_summary(snapshot)
-                lookups += 1
+                data.get('deferredDefense', {}).get(str(world), {}).pop(str(rank), None)
                 data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
                 save(data)
         finish_automatic_batch(data, targets, lookups)
