@@ -22,6 +22,9 @@ DELAY = 10.1
 class APIError(Exception):
     """Safe message, never containing requests, response bodies, keys or IDs."""
 
+class PartyDataError(APIError):
+    """Unusable per-party data, never treated as an empty confirmed party."""
+
 class DefenseUnavailable(APIError):
     """A player's response lacks defense data; not an empty confirmed defense."""
 
@@ -64,17 +67,20 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 def characters(rows):
-    if not isinstance(rows, list) or not 0 <= len(rows) <= 5:
-        raise APIError('Unexpected party structure')
+    if not isinstance(rows, list):
+        raise PartyDataError('party-not-list')
+    if not 0 <= len(rows) <= 5:
+        raise PartyDataError('party-size-out-of-range')
     ids = [r.get('CharacterId') if isinstance(r, dict) else None for r in rows]
     if any(type(cid) is not int or not 1 <= cid <= 9999 for cid in ids) or len(set(ids)) != len(ids):
-        raise APIError('Unexpected character IDs')
+        raise PartyDataError('invalid-character-slots')
     return ids
 
 def ranking_players(payload, allow_empty=False):
     if not isinstance(payload, dict) or not isinstance(payload.get('PlayerData'), list):
         raise APIError('Unexpected ranking response')
     candidates = []
+    unusable_auto = 0
     for row in payload['PlayerData']:
         if not isinstance(row, dict):
             raise APIError('Unexpected ranking row')
@@ -84,8 +90,13 @@ def ranking_players(payload, allow_empty=False):
         if not ((type(pid) is int and pid > 0) or
                 (isinstance(pid, str) and re.fullmatch(r'[1-9][0-9]{0,23}', pid))):
             raise APIError('Missing player identifier')
-        candidates.append({'pid': str(pid), 'battleRank': rank,
-                           'auto': characters(row.get('DeckCharacterInfoList'))})
+        try:
+            auto = characters(row.get('DeckCharacterInfoList'))
+        except PartyDataError:
+            # Optional reference auto deck must never block defense collection.
+            auto = None
+            unusable_auto += 1
+        candidates.append({'pid': str(pid), 'battleRank': rank, 'auto': auto})
     # A ranking label is not a unique player identifier. Keep distinct players
     # with the same reported rank; remove repeated player IDs in RAM only.
     # Slot numbers are acquisition positions, not fabricated battle ranks.
@@ -102,7 +113,8 @@ def ranking_players(payload, allow_empty=False):
         raise APIError('No Battle League ranks 1..100 in API response')
     repeated_ranks = len(selected) - len({item['battleRank'] for item in selected})
     print(f'Ranking validation: {len(selected)} distinct players in reported ranks 1..100; '
-          f'{repeated_ids} repeated player rows removed; {repeated_ranks} repeated rank labels retained.', flush=True)
+          f'{repeated_ids} repeated player rows removed; {repeated_ranks} repeated rank labels retained; '
+          f'{unusable_auto} optional auto decks unavailable.', flush=True)
     return {slot: item for slot, item in enumerate(selected, 1)}
 
 def defense_party(payload, world):
@@ -169,7 +181,7 @@ def report(data, lookups, error=None):
             auto = data.get('automation', {})
             deferred = sum(len(rows) for rows in data.get('deferredDefense', {}).values())
             if deferred:
-                stream.write(f'防衛データが応答に含まれず未確認のまま保留: {deferred}枠。空編成・取得成功としては数えていません。ほかの取得を続けます。\n\n')
+                stream.write(f'防衛データの欠落・形式不一致などで未確認のまま保留: {deferred}枠。空編成・取得成功としては数えていません。ほかの取得を続けます。\n\n')
             if auto:
                 reasons = {'collecting': '稼働中。未取得枠を毎時の実行で続きから収集します。',
                            'paused': '手動停止中。autoで再開できます。',
@@ -359,17 +371,18 @@ def collect(client=None, budget=None, selected=None):
                 lookups += 1  # Every successful API response consumes the budget.
                 try:
                     ids = defense_party(payload, world)
-                except DefenseUnavailable:
+                    if any(str(cid) not in data['characters'] for cid in ids):
+                        raise PartyDataError('unknown-character-dictionary-entry')
+                except (DefenseUnavailable, PartyDataError) as exc:
+                    reason = 'BLDefense-missing' if isinstance(exc, DefenseUnavailable) else str(exc)
                     data.setdefault('deferredDefense', {}).setdefault(str(world), {})[str(rank)] = {
                         'observedAt': timestamp(), 'battleRank': index[rank]['battleRank'],
-                        'reason': 'BLDefense-missing'}
+                        'reason': reason}
                     data['lastRun'] = {'at': timestamp(), 'status': 'collecting'}
                     save(data)
-                    print(f'W{world} acquisition slot {rank}: defense unavailable; '
+                    print(f'W{world} acquisition slot {rank}: {reason}; '
                           'left unconfirmed and deferred for 24 hours. Continuing.', flush=True)
                     continue
-                if any(str(cid) not in data['characters'] for cid in ids):
-                    raise APIError('Unknown character; update character dictionary before publishing')
                 snapshot = data['defenseWorlds'].setdefault(str(world), {'slots': {}})
                 snapshot['slots'][str(rank)] = {'characters': ids, 'battleRank': index[rank]['battleRank'], 'retrievedAt': timestamp()}
                 refresh_summary(snapshot)
