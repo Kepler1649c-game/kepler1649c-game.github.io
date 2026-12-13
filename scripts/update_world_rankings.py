@@ -22,6 +22,9 @@ DELAY = 10.1
 class APIError(Exception):
     """Safe message, never containing requests, response bodies, keys or IDs."""
 
+class TransientAPIError(APIError):
+    """A temporary transport/server failure; never an auth or schema failure."""
+
 class PartyDataError(APIError):
     """Unusable per-party data, never treated as an empty confirmed party."""
 
@@ -41,27 +44,38 @@ class Client:
         self.next_defense = time.monotonic() + DELAY
 
     def get(self, path, query=None, defense=False):
-        if defense:
-            time.sleep(max(0, self.next_defense - time.monotonic()))
         request = Request(API + path + ('?' + urlencode(query) if query else ''), headers={
             'Authorization': 'ApiKey ' + self.key, 'Accept': 'application/json',
-            'User-Agent': 'MementoMori-party-guide/3.0'})
-        try:
-            with self.opener.open(request, timeout=30) as response:
-                raw = response.read(12_000_001)
-            if len(raw) > 12_000_000:
-                raise APIError('API response exceeds size limit')
-            payload = json.loads(raw)
-            if not isinstance(payload, dict) or payload.get('status') != 200:
-                raise APIError('API did not return status 200; saved data retained')
-            return payload.get('data')
-        except HTTPError as exc:
-            raise APIError(f'API HTTP {exc.code}; stopped without retrying or changing routes') from None
-        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise APIError(f'API {type(exc).__name__}; saved data retained') from None
-        finally:
-            if defense:
-                self.next_defense = time.monotonic() + DELAY
+            'User-Agent': 'MementoMori-party-guide/3.1'})
+        attempts = 3
+        for attempt in range(attempts):
+            delay = max(0, self.next_defense - time.monotonic()) if defense else 0
+            if attempt:
+                delay = max(delay, 20 * attempt)
+                print(f'Temporary API communication failure; retry {attempt+1}/{attempts} after {delay:.1f}s.', flush=True)
+            if delay:
+                time.sleep(delay)
+            try:
+                with self.opener.open(request, timeout=30) as response:
+                    raw = response.read(12_000_001)
+                if len(raw) > 12_000_000:
+                    raise APIError('API response exceeds size limit')
+                payload = json.loads(raw)
+                if not isinstance(payload, dict) or payload.get('status') != 200:
+                    raise APIError('API did not return status 200; saved data retained')
+                return payload.get('data')
+            except HTTPError as exc:
+                if exc.code not in (408, 500, 502, 503, 504):
+                    raise APIError(f'API HTTP {exc.code}; stopped without retrying or changing routes') from None
+                safe_failure = f'API HTTP {exc.code}'
+            except (URLError, TimeoutError, ConnectionError) as exc:
+                safe_failure = f'API {type(exc).__name__}'
+            except json.JSONDecodeError:
+                raise APIError('API JSONDecodeError; saved data retained') from None
+            finally:
+                if defense:
+                    self.next_defense = time.monotonic() + DELAY
+        raise TransientAPIError(f'{safe_failure} after {attempts} attempts; saved data retained') from None
 
 def timestamp():
     return datetime.now(timezone.utc).isoformat()
@@ -166,12 +180,12 @@ def save(data):
             temporary.write_text(source, encoding='utf-8')
             os.replace(temporary, target)
 
-def report(data, lookups, error=None):
+def report(data, lookups, error=None, retry_scheduled=False):
     checked = sum(s['checkedRanks'] for s in data['defenseWorlds'].values())
     full = sum(s['checkedRanks'] == 100 for s in data['defenseWorlds'].values())
     print(f'Defense lookups: {lookups}; saved rank slots: {checked}; 100/100 checked: {full}/{len(data["availableWorlds"])} worlds.', flush=True)
     if error:
-        print('::error::'+error, flush=True)
+        print(('::warning::' if retry_scheduled else '::error::')+error, flush=True)
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary:
         with open(summary, 'a', encoding='utf-8') as stream:
@@ -191,6 +205,8 @@ def report(data, lookups, error=None):
                 stream.write('自動継続: ' + reasons.get(auto.get('reason'), '未設定') + '\n\n')
                 if 'remainingSlots' in auto:
                     stream.write(f'未確認枠: {auto["remainingSlots"]}件。空の防衛編成も確認済み枠に含まれます。\n\n')
+            if retry_scheduled:
+                stream.write('一時的な通信障害のため今回の処理を終了しました。自動継続は有効のままです。次の毎時実行で未確認の枠から再試行します。追加の手動実行は不要です。\n\n')
             if error:
                 stream.write(f'取得停止: {error}\n\n保存済みデータは保持しています。\n')
 
@@ -285,7 +301,7 @@ def prepare():
     return True
 
 
-def finish_automatic_batch(data, targets, lookups, failed=False):
+def finish_automatic_batch(data, targets, lookups, failed=False, retryable=False):
     if os.environ.get('ONLY_MISSING', '').lower() != 'true':
         return
     auto = data.get('automation')
@@ -293,6 +309,10 @@ def finish_automatic_batch(data, targets, lookups, failed=False):
         return
     remaining = missing_slots(data, targets)
     auto['remainingSlots'] = remaining
+    if failed and retryable:
+        auto.update(reason='collecting', lastTemporaryErrorAt=timestamp())
+        print(f'Temporary API failure; automatic collection remains enabled for the next hourly run; remaining slots: {remaining}', flush=True)
+        return
     if failed or remaining == 0 or lookups == 0:
         auto.update(enabled=False, reason='api-error' if failed else 'complete' if remaining == 0 else 'no-progress',
                     changedAt=timestamp())
@@ -396,11 +416,13 @@ def collect(client=None, budget=None, selected=None):
         return True
     except Exception as exc:
         safe_error = str(exc) if isinstance(exc, APIError) else f'Internal {type(exc).__name__}; saved data retained'
-        finish_automatic_batch(data, targets, lookups, failed=True)
-        data['lastRun'] = {'at': timestamp(), 'status': 'error'}
+        temporary = isinstance(exc, TransientAPIError)
+        finish_automatic_batch(data, targets, lookups, failed=True, retryable=temporary)
+        retry_scheduled = bool(temporary and only_missing and data.get('automation', {}).get('enabled'))
+        data['lastRun'] = {'at': timestamp(), 'status': 'error', 'temporary': temporary}
         save(data)
-        report(data, lookups, safe_error)
-        return False
+        report(data, lookups, safe_error, retry_scheduled=retry_scheduled)
+        return retry_scheduled
 
 if __name__ == '__main__':
     try:
