@@ -170,15 +170,6 @@ def save(data):
     temporary = DESTINATION.with_suffix('.tmp')
     temporary.write_text(encoded+'\n', encoding='utf-8')
     os.replace(temporary, DESTINATION)
-    target = ROOT / 'memento-mori-home.html'
-    if target.exists():
-        source = target.read_text(encoding='utf-8')
-        pattern = r'(<script type="application/json" id="world-party-ranking-snapshot">).*?(</script>)'
-        if re.search(pattern, source, re.S):
-            source = re.sub(pattern, lambda m: m[1]+encoded.replace('<', '\\u003c')+m[2], source, count=1, flags=re.S)
-            temporary = target.with_suffix('.tmp')
-            temporary.write_text(source, encoding='utf-8')
-            os.replace(temporary, target)
 
 def report(data, lookups, error=None, retry_scheduled=False):
     checked = sum(s['checkedRanks'] for s in data['defenseWorlds'].values())
