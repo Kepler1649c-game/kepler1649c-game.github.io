@@ -527,6 +527,12 @@
     .guild-fixed-completed button { margin-top:.3rem; font-size:.8rem; }
 
     @media(min-width:720px){.guild-gear-row{grid-template-columns:repeat(5,minmax(0,1fr));}.guild-gear-row>select{grid-column:1/-1;}}
+    .site-header .wrap { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 20px; }
+    .language-controls { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:6px 10px; max-width:100%; }
+    .language-controls label { font-size:.8rem; }
+    .language-controls select { font:inherit; font-size:.85rem; max-width:100%; padding:6px 8px; border:1px solid var(--line,#ccc); border-radius:6px; background:var(--surface,#202e3e); color:var(--text,#222); }
+    .language-controls small { flex-basis:100%; text-align:right; opacity:.75; font-size:.72rem; }
+    @media(max-width:600px) { .language-controls { width:100%; justify-content:flex-start; } .language-controls small { text-align:left; } }
   </style>
 </head>
 <body>
@@ -1589,6 +1595,7 @@ window.MementoBattleSpeed = (() => {
           card.dataset.element = elementName;
           const checkbox = element("input");
           checkbox.type = "checkbox";
+          checkbox.dataset.characterName = fullName;
           checkbox.setAttribute("aria-label", `${fullName}、${elementName}属性`);
           const icon = element("span", name.slice(0, 2), "character-icon");
           icon.setAttribute("aria-hidden", "true");
@@ -2536,7 +2543,7 @@ window.MementoGuild = (() => {
   const progressBox=el('div',undefined,'survey-progress');progressBox.append(position,progress);form.append(progressBox,...panels,error,nav);root.append(saved,form);
   const ownedControls=el('div',undefined,'owned-controls');
   ownedControls.append(button('バトリ側の選択を取り込む',()=>{
-    state.owned=[...document.querySelectorAll('#survey-owned .character-card input:checked')].map(c=>c.getAttribute('aria-label').split('、')[0]).filter(n=>meta.has(n));syncOwned();persist();
+    state.owned=[...document.querySelectorAll('#survey-owned .character-card input:checked')].map(c=>c.dataset.characterName).filter(n=>meta.has(n));syncOwned();persist();
   }),button('全キャラを選択',()=>{state.owned=data.characters.map(c=>c.name);syncOwned();persist();}),button('全解除',()=>{state.owned=[];syncOwned();persist();}));
   const search=el('input');search.type='search';search.placeholder='キャラ名・二つ名で検索';search.setAttribute('aria-label','ギルバトの所持キャラを検索');
   const attr=optionSelect([['','全属性'],...['藍','紅','翠','黄','天','冥'].map(c=>[c,c])],'ギルバトの所持キャラの属性');
@@ -2649,7 +2656,7 @@ window.MementoGuild = (() => {
   panels[4].append(field('何パーティ作りますか？',countInput),capacity,el('p','全パーティ5人編成です。主力の凸数・専用武器と、支援の対象・役割が合う編成を優先します。役割のある編成が足りない場合は、指定数まで無理に埋めません。戦闘力・ルーン・強化値を未入力のため、勝てる相手や連勝数は判定しません。','help'));
   const result=el('div');result.id='guild-results';
   const copyStatus=el('p',undefined,'help');copyStatus.setAttribute('role','status');let lastText='';
-  const copy=button('編成と装備をコピー',async()=>{try{await navigator.clipboard.writeText(lastText);copyStatus.textContent='編成と装備をコピーしました。';}catch{copyStatus.textContent='コピーできませんでした。下のテキストを選択してコピーできます。';textBox.hidden=false;textBox.focus();textBox.select();}});
+  const copy=button('編成と装備をコピー',async()=>{try{await navigator.clipboard.writeText(window.MementoI18n?window.MementoI18n.translate(lastText):lastText);copyStatus.textContent='編成と装備をコピーしました。';}catch{copyStatus.textContent='コピーできませんでした。下のテキストを選択してコピーできます。';textBox.dataset.i18nCopySource=lastText;textBox.value=window.MementoI18n?window.MementoI18n.translate(lastText):lastText;textBox.hidden=false;textBox.focus();textBox.select();}});
   const textBox=el('textarea');textBox.readOnly=true;textBox.hidden=true;textBox.setAttribute('aria-label','コピー用の編成と装備');
   panels[5].append(result,copy,copyStatus,textBox);
   function renderResult(){
@@ -2698,5 +2705,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
+  <script src="site-i18n.js?v=20261216-1"></script>
 </body>
 </html>
