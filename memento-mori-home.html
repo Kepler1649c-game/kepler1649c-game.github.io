@@ -1620,10 +1620,10 @@ window.MementoBattleSpeed = (() => {
           const query = normalizeName(search.value);
           let selected = 0;
           let visible = 0;
-          for (const { card, checkbox, elementName, searchable } of cards) {
+          for (const { card, checkbox, fullName, elementName, searchable } of cards) {
             if (checkbox.checked) selected += 1;
             const matches = (!attribute.value || attribute.value === elementName)
-              && searchable.includes(query)
+              && (window.MementoI18n?window.MementoI18n.matchesCharacter(fullName,search.value):searchable.includes(query))
               && (!onlySelected.checked || checkbox.checked);
             card.hidden = !matches;
             if (matches) visible += 1;
@@ -1871,7 +1871,7 @@ window.MementoBattleSpeed = (() => {
         characterSelect.replaceChildren(element('option','キャラを選択'));
         characterSelect.firstChild.value='';
         for(const name of availableNames()){
-          if(selectedFilters.has(name)||!fold(name).includes(fold(search.value))||(attribute.value&&unitFor(name)?.[0]!==attribute.value)) continue;
+          if(selectedFilters.has(name)||!(window.MementoI18n?window.MementoI18n.matchesCharacter(name,search.value):fold(name).includes(fold(search.value)))||(attribute.value&&unitFor(name)?.[0]!==attribute.value)) continue;
           const o=element('option',name);o.value=name;characterSelect.append(o);
         }
         if([...characterSelect.options].some(o=>o.value===previous))characterSelect.value=previous;
@@ -1883,7 +1883,7 @@ window.MementoBattleSpeed = (() => {
         selectedCount.textContent=`ランキングから ${rankingChecks.size}編成を選択中`;
         if(!activeRanking) return;
         const query=fold(search.value);
-        const parties=activeRanking.parties.filter(p=>(!partyColor.value||p.characters.filter(n=>unitFor(n)?.[0]===partyColor.value).length>=3)&&[...selectedFilters].every(n=>p.characters.includes(n))&&(!query||p.characters.some(n=>fold(n).includes(query))));
+        const parties=activeRanking.parties.filter(p=>(!partyColor.value||p.characters.filter(n=>unitFor(n)?.[0]===partyColor.value).length>=3)&&[...selectedFilters].every(n=>p.characters.includes(n))&&(!query||p.characters.some(n=>window.MementoI18n?window.MementoI18n.matchesCharacter(n,search.value):fold(n).includes(query))));
         for(const party of parties){
           const card=element('label',undefined,'opponent-party ranked-party');
           const check=element('input');check.type='checkbox';check.name='opponent-party';
@@ -2066,7 +2066,7 @@ window.MementoBattleSpeed = (() => {
         pruneParty();currentGrid.replaceChildren();
         const names=owned.selectedUnits().filter(n=>{
           const unit=catalog.find(r=>(r[2]?`[${r[2]}]${r[1]}`:r[1])===n);
-          return normalizeName(n).includes(normalizeName(currentSearch.value))&&(!currentAttribute.value||unit?.[0]===currentAttribute.value);
+          return (window.MementoI18n?window.MementoI18n.matchesCharacter(n,currentSearch.value):normalizeName(n).includes(normalizeName(currentSearch.value)))&&(!currentAttribute.value||unit?.[0]===currentAttribute.value);
         });
         for(const name of names) {
           const card=compactCard(name,currentParty.has(name),checked=>{
@@ -2558,7 +2558,7 @@ window.MementoGuild = (() => {
     const img=el('img',undefined,'character-portrait');img.src=row[3];img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove());const icon=el('span',row[1].slice(0,2),'character-icon');icon.setAttribute('aria-hidden','true');img.draggable=false;icon.append(img);label.append(check,icon,el('span',row[1],'character-name'),el('span',[row[0],row[2]].filter(Boolean).join(' · '),'character-variant'));grid.append(label);
     check.addEventListener('change',()=>{const set=new Set(state.owned);check.checked?set.add(name):set.delete(name);state.owned=[...set];syncOwned();persist();});
   }
-  function syncOwned(){let visible=0;for(const [name,{check,label}]of checks){check.checked=state.owned.includes(name);label.hidden=!!((attr.value&&meta.get(name).color!==attr.value)||(search.value&&!fold(name).includes(fold(search.value)))||(onlySelected.checked&&!check.checked));if(!label.hidden)visible++;}ownedCount.textContent=`${state.owned.length}人選択中 ／ ${visible}人表示`;empty.hidden=visible>0;grid.hidden=visible===0;}
+  function syncOwned(){let visible=0;for(const [name,{check,label}]of checks){check.checked=state.owned.includes(name);label.hidden=!!((attr.value&&meta.get(name).color!==attr.value)||(search.value&&!(window.MementoI18n?window.MementoI18n.matchesCharacter(name,search.value):fold(name).includes(fold(search.value))))||(onlySelected.checked&&!check.checked));if(!label.hidden)visible++;}ownedCount.textContent=`${state.owned.length}人選択中 ／ ${visible}人表示`;empty.hidden=visible>0;grid.hidden=visible===0;}
   onlySelected.addEventListener('change',syncOwned);search.addEventListener('input',syncOwned);attr.addEventListener('change',syncOwned);
   panels[0].append(el('p','同じキャラは1パーティだけに割り当てます。別衣装のキャラは別々に選択できます。','help'),ownedControls,filters,ownedMeta,grid,empty);syncOwned();
   function portraitHeading(name){
@@ -2573,7 +2573,7 @@ window.MementoGuild = (() => {
   const bulkWeapon=optionSelect([['SSR','SSR専用'],['UR','UR専用（ミカエル）'],['LR','LR専用（メタトロン）']],'専用武器の一括設定段階');
   const weaponCount=el('p',undefined,'help');weaponCount.setAttribute('role','status');
   const weaponRows=el('div',undefined,'guild-weapon-list');weaponRows.id='guild-weapons';
-  const visibleWeapons=()=>state.owned.filter(n=>meta.get(n).rarity==='SR'&&(!weaponAttr.value||meta.get(n).color===weaponAttr.value)&&fold(n).includes(fold(weaponSearch.value)));
+  const visibleWeapons=()=>state.owned.filter(n=>meta.get(n).rarity==='SR'&&(!weaponAttr.value||meta.get(n).color===weaponAttr.value)&&(window.MementoI18n?window.MementoI18n.matchesCharacter(n,weaponSearch.value):fold(n).includes(fold(weaponSearch.value))));
   const weaponBulkControls=el('div',undefined,'guild-bulk-controls');weaponBulkControls.append(field('一括設定する段階',bulkWeapon),button('表示中の専用武器を一括ON',()=>{for(const n of visibleWeapons()){state.weapons[n]=bulkWeapon.value;state.weaponMemory[n]=bulkWeapon.value;}renderWeapons();persist();}),button('表示中の専用武器を一括OFF',()=>{for(const n of visibleWeapons())state.weapons[n]='none';renderWeapons();persist();}));
   panels[1].append(el('p','所持キャラの専用武器をチェックでON・OFFできます。一括設定は絞り込みで表示している初期SRキャラが対象です。凸数は次の質問で入力します。','help'),weaponFilters,weaponBulkControls,weaponCount,weaponRows);
   function renderWeapons(){
@@ -2601,7 +2601,7 @@ window.MementoGuild = (() => {
   panels[2].append(el('p','所持キャラの現在の凸数を選んでください。「すべて」のボタンは所持している初期SRキャラだけが対象です。恒常と限定は別々に設定でき、その後個別に直せます。LR★5はメタ装備の可否にも使います。LR専用武器を選んだキャラはLR★5を指定してください。','help'),rankBulk,rankFilters,rankRows);
   function renderRanks(){
     rankRows.replaceChildren();
-    for(const name of state.owned){const c=meta.get(name);if((rankAttr.value&&c.color!==rankAttr.value)||!fold(name).includes(fold(rankSearch.value)))continue;
+    for(const name of state.owned){const c=meta.get(name);if((rankAttr.value&&c.color!==rankAttr.value)||!(window.MementoI18n?window.MementoI18n.matchesCharacter(name,rankSearch.value):fold(name).includes(fold(rankSearch.value))))continue;
       const row=el('div',undefined,'guild-rank-row');const select=optionSelect(engine.rankOptions(c).map(r=>[r,engine.rankLabel(r)]),`${name}の現在の凸数`);select.value=state.ranks[name]||c.rarity;
       select.addEventListener('change',()=>{setRank(name,select.value);persist();});row.append(portraitHeading(name),select);rankRows.append(row);
     }
@@ -2705,6 +2705,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261216-1"></script>
+  <script src="site-i18n.js?v=20261216-2"></script>
 </body>
 </html>
