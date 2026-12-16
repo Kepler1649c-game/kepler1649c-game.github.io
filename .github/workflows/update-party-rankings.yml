@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "auto: 自動継続を開始・再開 / pause: 自動継続を停止 / collect: 今回だけ / test: 1件"
+        description: "auto: 自動継続を開始・再開 / pause: 自動継続を停止 / collect: 今回だけ / test: 1ワールド"
         type: choice
         options: [test, auto, pause, collect]
         default: test
@@ -14,10 +14,6 @@ on:
         description: "空欄で全ワールド。testで空欄なら154。指定は154,155の形式"
         type: string
         default: ""
-      lookups:
-        description: "1回の防衛照会件数（1〜240）。autoはこの件数で毎時継続。testは1件"
-        type: string
-        default: "240"
 permissions:
   contents: write
 concurrency:
@@ -41,7 +37,6 @@ jobs:
         env:
           OPERATION: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.operation }}
           WORLD_NUMBERS: ${{ inputs.worlds }}
-          MAX_DEFENSE_LOOKUPS: ${{ inputs.lookups || '240' }}
         run: python scripts/update_world_rankings.py --prepare
       - name: Install daily source parser
         if: github.event_name == 'schedule' && github.event.schedule == '20 22 * * *'
@@ -52,15 +47,13 @@ jobs:
       - name: Refresh recommendations
         if: github.event_name == 'schedule' && github.event.schedule == '20 22 * * *'
         run: python scripts/update_recommendations.py
-      - name: Collect anonymous Battle League defenses
+      - name: Collect ranking parties (500 profiles per world)
         id: collect
         if: steps.plan.outputs.run_collection == 'true'
         continue-on-error: true
         env:
           TAMAMO_API_KEY: ${{ secrets.TAMAMO_API_KEY }}
           WORLD_NUMBERS: ${{ steps.plan.outputs.worlds }}
-          MAX_DEFENSE_LOOKUPS: ${{ steps.plan.outputs.lookups }}
-          ONLY_MISSING: ${{ steps.plan.outputs.only_missing }}
         run: python scripts/update_world_rankings.py
       - name: Save checkpoints and automatic collection settings
         if: ${{ !cancelled() && steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *') }}
@@ -71,7 +64,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Save anonymous party collection progress"
+          git commit -m "Refresh anonymous ranking parties"
           git pull --rebase
           git push
       - name: Upload latest site
