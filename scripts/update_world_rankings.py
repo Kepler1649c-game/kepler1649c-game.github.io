@@ -211,7 +211,7 @@ def report(data, lookups, error=None):
     if summary:
         with open(summary, 'a', encoding='utf-8') as stream:
             stream.write('## ワールド別ランキング掲載編成\n\n'+message+'\n\n')
-            stream.write('各ワールドのランキングをcount=500で1回取得。返却されたBL順位1〜100位の候補から、有効な5人編成を集計します。100人に満たない場合も追加照会しません。オートバトル由来の最終保存編成で、現在のBL防衛とは異なる場合があります。プレイヤー名・IDは保存しません。既存の防衛データは別枠で保持します。\n\n')
+            stream.write('各ワールドのランキングをcount=500で1回取得。返却されたBL順位1〜100位の候補から、有効な5人編成を集計します。100人に満たない場合も追加照会しません。未登録キャラを含む編成は除外件数に記録して取得を続けます。オートバトル由来の最終保存編成で、現在のBL防衛とは異なる場合があります。プレイヤー名・IDは保存しません。既存の防衛データは別枠で保持します。\n\n')
             if error:
                 stream.write('取得停止: '+error+'。取得済みデータは保持しています。\n')
 
@@ -235,14 +235,16 @@ def collect(client=None, budget=None, selected=None):
                 'start': 0, 'isdeckminify': 'false'})
             lookups += 1
             index = ranking_players(result, allow_empty=True)
-            rows = [p['auto'] for p in index.values() if p['auto'] is not None and len(p['auto']) == 5]
-            if any(str(cid) not in data['characters'] for row in rows for cid in row):
-                raise APIError('Unknown ranking character; saved world retained')
+            full_rows = [p['auto'] for p in index.values() if p['auto'] is not None and len(p['auto']) == 5]
+            rows = [row for row in full_rows if all(str(cid) in data['characters'] for cid in row)]
+            unknown_count = len(full_rows) - len(rows)
+            if unknown_count:
+                print(f'W{world}: {unknown_count} parties omitted because character names are not registered; continuing.', flush=True)
             at = timestamp()
             snapshots[str(world)] = {'retrievedAt': at, 'deckType': 'auto-battle',
                 'sourceKind': 'tamamo-api', 'selection': 'battle-ranks-1-100-from-500',
                 'entries': len(rows), 'eligibleCandidates': len(index),
-                'excludedCandidates': len(index)-len(rows),
+                'excludedCandidates': len(index)-len(rows), 'unknownCharacterCandidates': unknown_count,
                 'requestedProfiles': 500, 'returnedProfiles': len(result['PlayerData']),
                 'parties': aggregate(rows)}
             data['collectionSource'] = 'ranking-500'
