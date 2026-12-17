@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151e2a">
+  <meta name="theme-color" content="#191622">
   <meta name="description" content="メメントモリの非公式攻略サイト。リーグとギルド戦の編成、行動順チェックへの入口。">
   <title>メメントモリ攻略</title>
   <style>
     :root {
       color-scheme: dark;
-      --page: #151e2a;
-      --paper: #1e2a39;
-      --surface: #202e3e;
+      --page: #191622;
+      --paper: #262231;
+      --surface: #2b2636;
       --text: #f6f2e9;
-      --muted: #c0c9d1;
-      --line: #435368;
+      --muted: #d2cad7;
+      --line: #5b4e65;
       --accent: #f0d49f;
       --accent-hover: #ffe5b4;
       --green-bg: #30423c;
@@ -31,38 +31,14 @@
 
     body {
       margin: 0;
-      background: var(--page);
+      min-height: 100vh;
+      background: linear-gradient(158deg, #292132, var(--page) 30rem);
       color: var(--text);
       font: 1rem/1.65 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
       overflow-wrap: anywhere;
     }
 
-    body {
-      isolation: isolate;
-      min-height: 100vh;
-    }
-
-    .site-background {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background: var(--site-wallpaper, none) center top / contain no-repeat;
-    }
-
-    .site-header, .site-footer {
-      background-color: rgba(21, 30, 42, .91);
-    }
-
-    main.wrap {
-      background-color: rgba(21, 30, 42, .78);
-      box-shadow: 0 0 0 .6rem rgba(21, 30, 42, .78);
-      border-radius: .5rem;
-    }
-
-    @media print {
-      .site-background { display: none; }
-    }
+    .site-header, .site-footer { background-color: var(--page); }
 
     .wrap {
       width: min(calc(100% - 2rem), 46rem);
@@ -116,20 +92,26 @@
     }
 
     .hero {
-      display: flex;
-      align-items: end;
-      min-height: clamp(12rem, 34vw, 16rem);
-      padding: clamp(1.15rem, 4.5vw, 2rem);
-      border: 1px solid #506276;
+      overflow: hidden;
+      border: 1px solid #786576;
       border-radius: 1rem;
-      background:
-        radial-gradient(circle at 87% 16%, #e6c67b 0 2px, transparent 3px),
-        radial-gradient(circle at 87% 16%, transparent 0 2.6rem, #e6c67b44 2.65rem 2.7rem, transparent 2.75rem 4.15rem, #e6c67b38 4.2rem 4.25rem, transparent 4.3rem 5.75rem, #e6c67b26 5.8rem 5.85rem, transparent 5.9rem),
-        linear-gradient(120deg, #25354a 5%, #263b50 62%, #3a4e59);
+      background: var(--surface);
     }
 
-    .hero h1 { letter-spacing: -0.025em; }
-    .hero p { margin-top: 0.55rem; color: #e3e5e6; }
+    .hero-art {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: var(--page);
+    }
+
+    .hero h1 {
+      padding: clamp(.9rem, 3.5vw, 1.5rem);
+      border-top: 1px solid var(--line);
+      letter-spacing: -.025em;
+    }
+
     .block { margin-top: 1.5rem; }
     .card-grid, .list { margin: 0.65rem 0 0; padding: 0; list-style: none; }
     .card-grid { display: grid; gap: 0.65rem; }
@@ -158,9 +140,31 @@
       font-size: 1.2rem;
     }
 
-    .tile:hover { background: #2c4055; border-color: #9da6a7; }
     .tile.featured { border-color: #7b6b58; }
     .quick-tile { min-height: 4.1rem; }
+
+    .tile.art-tile {
+      grid-template-columns: minmax(0, 1fr) minmax(4.1rem, 31%) auto;
+      grid-template-rows: auto auto;
+      column-gap: clamp(.35rem, 2vw, .8rem);
+      min-height: 7rem;
+      height: 100%;
+      padding-block: .55rem;
+      border-color: #817082;
+    }
+
+    .art-tile strong { align-self: end; line-height: 1.4; }
+    .art-tile small { align-self: start; line-height: 1.5; }
+    .art-tile img {
+      display: block;
+      grid-area: 1 / 2 / 3 / 3;
+      width: 100%;
+      height: 6rem;
+      object-fit: contain;
+    }
+    .tile.art-tile::after { grid-area: 1 / 3 / 3 / 4; }
+    .tile:hover { background: #3d3044; border-color: var(--accent); }
+
 
     .back {
       display: inline-block;
@@ -190,7 +194,7 @@
       z-index: 2;
       inset: auto 0 0;
       border-top: 1px solid #77808a;
-      background: #172332;
+      background: #1e1a29;
       padding: 0 0 calc(var(--safe-bottom) + 0.22rem);
     }
 
@@ -214,7 +218,7 @@
       white-space: nowrap;
     }
 
-    .bottom-nav a[aria-current="page"] { color: var(--accent); background: #283749; }
+    .bottom-nav a[aria-current="page"] { color: var(--accent); background: #332a40; }
     .bottom-nav a[aria-current="page"]::before {
       content: "";
       position: absolute;
@@ -403,7 +407,7 @@
       cursor: pointer;
       text-align: center;
     }
-    .character-card:has(input:checked) { border-color: var(--accent); background: #374148; }
+    .character-card:has(input:checked) { border-color: var(--accent); background: #403548; }
     .character-card:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
     .character-card input { position: absolute; z-index: 1; top: 0.3rem; right: 0.3rem; }
     .character-icon {
@@ -479,7 +483,7 @@
       background: var(--paper);
       cursor: pointer;
     }
-    .opponent-party:has(input:checked) { border-color: var(--accent); background: #374148; }
+    .opponent-party:has(input:checked) { border-color: var(--accent); background: #403548; }
     .opponent-party:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
     .opponent-party strong { display: block; font-size: 0.93rem; }
     .opponent-party small { display: block; color: var(--muted); font-size: 0.78rem; }
@@ -557,13 +561,12 @@
     .site-header .wrap { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 20px; }
     .language-controls { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:6px 10px; max-width:100%; }
     .language-controls label { font-size:.8rem; }
-    .language-controls select { font:inherit; font-size:.85rem; max-width:100%; padding:6px 8px; border:1px solid var(--line,#ccc); border-radius:6px; background:var(--surface,#202e3e); color:var(--text,#222); }
+    .language-controls select { font:inherit; font-size:.85rem; max-width:100%; padding:6px 8px; border:1px solid var(--line,#ccc); border-radius:6px; background:var(--surface,#2b2636); color:var(--text,#222); }
     .language-controls small { flex-basis:100%; text-align:right; opacity:.75; font-size:.72rem; }
     @media(max-width:600px) { .language-controls { width:100%; justify-content:flex-start; } .language-controls small { text-align:left; } }
   </style>
 </head>
 <body>
-  <div class="site-background" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="#home">
@@ -576,24 +579,22 @@
   <main class="wrap">
     <section id="home" data-view="home" data-title="ホーム" aria-labelledby="home-title">
       <div class="hero">
-        <div>
-          <h1 id="home-title" tabindex="-1">メメントモリ攻略</h1>
-          <p>編成を考える。行動順を詰める。</p>
-        </div>
+        <img class="hero-art" data-art="home" alt="" width="1920" height="1080" decoding="async">
+        <h1 id="home-title" tabindex="-1">メメントモリ攻略</h1>
       </div>
 
       <section class="block" aria-labelledby="home-teams-title">
         <h2 id="home-teams-title">編成診断</h2>
         <ul class="card-grid">
-          <li><a class="tile featured" href="#league"><strong>バトリ／レジェリ</strong><small>攻撃・守備・相手の対策</small></a></li>
-          <li><a class="tile featured" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・拠点の防衛</small></a></li>
+          <li><a class="tile featured art-tile" href="#league"><strong>バトリ／レジェリ</strong><small>攻撃・守備・相手の対策</small><img data-art="league" alt="" decoding="async"></a></li>
+          <li><a class="tile featured art-tile" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・拠点の防衛</small><img data-art="guild" alt="" decoding="async"></a></li>
         </ul>
       </section>
 
       <section class="block" aria-labelledby="home-tools-title">
         <h2 id="home-tools-title">すぐ使えるツール</h2>
         <ul class="list">
-          <li><a class="tile quick-tile" href="#tools"><strong>行動順チェック</strong><small>スピルン変更前後で、先行ラインを比較</small></a></li>
+          <li><a class="tile quick-tile art-tile" href="#tools"><strong>行動順チェック</strong><small>スピルン変更前後で、先行ラインを比較</small><img data-art="tools" alt="" decoding="async"></a></li>
         </ul>
       </section>
     </section>
@@ -602,8 +603,8 @@
       <h1 id="teams-title" tabindex="-1">編成診断</h1>
       <p class="intro">使いたいモードを選ぶ。</p>
       <ul class="card-grid">
-        <li><a class="tile featured" href="#league"><strong>バトリ／レジェリ</strong><small>相手に合わせて5人の配置を考える</small></a></li>
-        <li><a class="tile featured" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・防衛の目的から編成を考える</small></a></li>
+        <li><a class="tile featured art-tile" href="#league"><strong>バトリ／レジェリ</strong><small>相手に合わせて5人の配置を考える</small><img data-art="league" alt="" decoding="async"></a></li>
+        <li><a class="tile featured art-tile" href="#guild"><strong>ギルバト／グラバト</strong><small>進攻・連戦・防衛の目的から編成を考える</small><img data-art="guild" alt="" decoding="async"></a></li>
       </ul>
     </section>
 
@@ -804,28 +805,29 @@
 
     const wallpaperBase = "https://mememori-game.com/assets/img/special/download/wallpaper/";
     const wallpapers = {
-      home: { number: "07" },
-      teams: { number: "01" },
-      league: { number: "02" },
+      home: { pc: "wppc_07" },
+      league: { number: "02", pc: "wppc_02" },
       guild: { number: "03", pc: "wpvb_01" },
-      characters: { number: "04" },
-      gacha: { number: "05", pc: "wpvb_02" },
       tools: { number: "06", pc: "wpvb_03" }
     };
+    const userAgent = `${navigator.userAgent} ${navigator.userAgentData?.platform || ""}`;
+    const wallpaperPlatform = /Android/i.test(userAgent) ? "wpandroid" :
+      /iPhone|iPod/i.test(userAgent) ? "wpios" : "wppc";
 
-    function wallpaperFor(view, userAgent) {
-      const art = wallpapers[view];
-      const platform = /Android/i.test(userAgent) ? "wpandroid" :
-        /iPhone|iPod/i.test(userAgent) ? "wpios" : "wppc";
-      const filename = platform === "wppc" && art.pc ? art.pc : `${platform}_${art.number}`;
-      return `${wallpaperBase}${filename}.png`;
+    function loadGuideArt(view) {
+      for (const image of view.querySelectorAll("img[data-art]")) {
+        if (image.hasAttribute("src")) continue;
+        const art = wallpapers[image.dataset.art];
+        const filename = wallpaperPlatform === "wppc" || !art.number
+          ? art.pc : `${wallpaperPlatform}_${art.number}`;
+        image.src = `${wallpaperBase}${filename}.png`;
+      }
     }
 
     function renderView(moveFocus) {
       const requestedId = window.location.hash.slice(1);
       const selected = views.find(view => view.id === requestedId) || views[0];
-      const userAgent = `${navigator.userAgent} ${navigator.userAgentData?.platform || ""}`;
-      document.body.style.setProperty("--site-wallpaper", `url("${wallpaperFor(selected.id, userAgent)}")`);
+      loadGuideArt(selected);
       for (const view of views) {
         view.hidden = view !== selected;
       }
