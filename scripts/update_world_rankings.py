@@ -17,6 +17,23 @@ ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / 'world-party-rankings.json'
 API = 'https://api.tamamo.dev'
 DELAY = 10.1
+# Tamamo's public WorldInfo catalog, checked 2026-12-17.
+# Japan keeps the existing local numbers in saved data. Other regions use API IDs.
+OVERSEAS_WORLD_ENDS = {2000: 20, 3000: 24, 4000: 22, 5000: 12, 6000: 31}
+OVERSEAS_WORLDS = tuple(
+    base + number
+    for base, last in OVERSEAS_WORLD_ENDS.items()
+    for number in range(1, last + 1)
+)
+
+
+def api_world_id(world):
+    return 1000 + world if world < 1000 else world
+
+
+def world_label(world):
+    region = {2: 'KR', 3: 'AS', 4: 'NA', 5: 'EU', 6: 'GL'}.get(world // 1000)
+    return f'{region} W{world % 1000}' if region else f'W{world}'
 
 class APIError(Exception):
     """Safe message, never containing requests, response bodies, keys or IDs."""
@@ -146,6 +163,13 @@ def migrate(data):
     if not data.get('characters') or not isinstance(data.get('availableWorlds'), list):
         raise APIError('Upload supplied world-party-rankings.json first')
     data.setdefault('defenseWorlds', {})
+    previous_worlds = set(data['availableWorlds'])
+    all_worlds = sorted(previous_worlds.union(OVERSEAS_WORLDS))
+    automation = data.get('automation', {})
+    targets = automation.get('worlds')
+    if isinstance(targets, list) and set(targets) == previous_worlds:
+        automation['worlds'] = all_worlds
+    data['availableWorlds'] = all_worlds
     return data
 
 def save(data):
@@ -155,6 +179,8 @@ def save(data):
     os.replace(temporary, DESTINATION)
 
 def parse_targets(data, requested):
+    if requested.strip().lower() == 'overseas':
+        return list(OVERSEAS_WORLDS)
     try:
         targets = sorted(set(map(int, requested.split(',')))) if requested.strip() else list(data['availableWorlds'])
     except ValueError:
@@ -203,8 +229,12 @@ def prepare():
 def report(data, lookups, error=None):
     snapshots = data.get('rankingWorlds', {})
     entries = sum(s['entries'] for s in snapshots.values())
-    message = f'ランキング照会: {lookups}回。保存済み: {len(snapshots)}ワールド、{entries}編成。個別の防衛照会: 0回。'
+    message = f'ランキング照会: {lookups}回。保存済み: {len(snapshots)}ワールド、{entries}編成。個別の防衛照会: 0回。\n'
     print(message, flush=True)
+    for region, code in enumerate(('日本', '韓国', 'アジア', '北米', 'ヨーロッパ', 'グローバル'), 1):
+        scope = [w for w in data['availableWorlds'] if api_world_id(w) // 1000 == region]
+        covered = [snapshots[str(w)] for w in scope if str(w) in snapshots]
+        message += f'\n- {code}: {len(covered)}/{len(scope)}ワールド、{sum(s["entries"] for s in covered)}編成'
     if error:
         print('::error::'+error, flush=True)
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -230,7 +260,7 @@ def collect(client=None, budget=None, selected=None):
         for world in targets:
             if time.monotonic() >= deadline:
                 break
-            result = client.get(f'/getRanking/{1000+world}', {
+            result = client.get(f'/getRanking/{api_world_id(world)}', {
                 'ranking': 1, 'display': 7, 'count': 500,
                 'start': 0, 'isdeckminify': 'false'})
             lookups += 1
@@ -239,7 +269,7 @@ def collect(client=None, budget=None, selected=None):
             rows = [row for row in full_rows if all(str(cid) in data['characters'] for cid in row)]
             unknown_count = len(full_rows) - len(rows)
             if unknown_count:
-                print(f'W{world}: {unknown_count} parties omitted because character names are not registered; continuing.', flush=True)
+                print(f'{world_label(world)}: {unknown_count} parties omitted because character names are not registered; continuing.', flush=True)
             at = timestamp()
             snapshots[str(world)] = {'retrievedAt': at, 'deckType': 'auto-battle',
                 'sourceKind': 'tamamo-api', 'selection': 'battle-ranks-1-100-from-500',
@@ -250,7 +280,7 @@ def collect(client=None, budget=None, selected=None):
             data['collectionSource'] = 'ranking-500'
             data['lastRun'] = {'at': at, 'status': 'collecting', 'source': 'ranking-500'}
             save(data)
-            print(f'W{world}: {len(rows)} full parties from {len(index)} eligible players; one ranking request.', flush=True)
+            print(f'{world_label(world)}: {len(rows)} full parties from {len(index)} eligible players; one ranking request.', flush=True)
         data['lastRun'] = {'at': timestamp(), 'status': 'ok', 'source': 'ranking-500', 'worldsUpdated': lookups}
         save(data)
         report(data, lookups)
