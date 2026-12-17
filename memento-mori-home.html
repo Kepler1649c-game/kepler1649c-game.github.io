@@ -1279,40 +1279,134 @@ window.MementoRecommend = (() => {
     const attr=type.replace('パーティ','');
     return names.filter(n => attr==='魔法' ? meta.get(norm(n))?.weapon==='ソーサラー' : meta.get(norm(n))?.color===attr).length>=3;
   }
-  const counterRules=[
-    {id:'green-stun',own:'アルトリア',color:'翠',enemy:[],reason:'翠属性への気絶で行動を止める候補。',condition:'紅属性の通常版アルトリアを使用。S1の攻撃対象・付与判定・相手の気絶無効を確認し、相手が動く前に発動できる速度と生存を確保してください。',source:'https://ichigogames.net/mementomori/video-guides/005/'},
-    {id:'buff-removal',own:'リリコット',color:'黄',enemy:['アムレート'],reason:'解除可能なバフを外し、黄パの防御やアムレートの耐久に対処する候補。',condition:'S1の対象・スキルLv・解除可能なバフかを確認。解除不可の効果には使えません。主力より先に動く調整が必要です。',source:'https://ichigogames.net/mementomori/video-guides/005/'},
-    {id:'stun-immunity',own:'グィネヴィア',enemy:['ネブラ','リリー'],reason:'気絶無効の付与で、ネブラやリリーの行動阻害に備える候補。',condition:'無効を付与する対象に主力が入るか、発動条件と継続時間を確認。敵の気絶が発生する前に付与できる行動順にしてください。',source:'https://ichigogames.net/mementomori/video-guides/012/'},
-    {id:'barrier-break',own:'[在りし日の面影]フィアー',enemy:['パラデア','[サーカスの団長]コルディ'],reason:'多重バリアに対する追撃で、主力の攻撃を通す準備をする候補。',condition:'必要なスキルLv・攻撃対象・追撃条件を確認。主力より先に攻撃し、バリアを削れる育成と行動順が必要です。',source:'https://ichigogames.net/mementomori/video-guides/012/'},
-    {id:'silence-immunity',own:'[錆鉄の空]A.A.',enemy:['ルナリンド'],reason:'開幕の沈黙無効で、ルナリンドの沈黙から主力を守る候補。',condition:'S3は攻撃力上位3人に1ターン。守りたい主力を対象に入れ、先に行動して無効が切れる点に注意。通常版の冥ルナリンドを対象にした評価です。',source:'https://ichigogames.net/mementomori/aa_uniform/'}
+  const counterRules = [
+    {"id":"green-stun","own":"アルトリア","color":"翠","enemy":[],"reason":"S1の連撃で翠属性の敵に気絶を狙う。","condition":"通常版の紅アルトリア。S1 Lv2以降は翠属性への各ヒットで気絶判定70%。先手を取り、攻撃対象と相手の気絶無効・耐性を確認。","source":"https://ichigogames.net/mementomori/artoria/","member":true},
+    {"id":"buff-removal","own":"リリコット","color":"黄","enemy":["アムレート","アサヒ","カトレア","ルスティカ","ミフリ","モワノー","[二人だけの宝物]フェンリル"],"reason":"バフの多い敵から解除可能な効果を剥がす。","condition":"S1・S2はバフ数最多の敵を対象に70%で2つ解除。S1は専用Lv1かつ自身以外に紅3人以上で6つ。解除不可には効かず、主力の攻撃前に剥がせる行動順が必要。","source":"https://ichigogames.net/mementomori/lillicotte/","redExtra":true},
+    {"id":"stun-immunity","own":"グィネヴィア","color":"","enemy":["ネブラ","リリー"],"reason":"気絶無効で、敵の行動阻害から主力を守る。","condition":"気絶が来る時点で無効が残るよう、付与対象・継続時間・行動順を確認。","source":"https://ichigogames.net/mementomori/video-guides/012/"},
+    {"id":"barrier-break","own":"[在りし日の面影]フィアー","color":"","enemy":["パラデア","[サーカスの団長]コルディ"],"reason":"多重バリアに止められた攻撃から追撃し、バリアを削る。","condition":"S1 Lv3で対象へのダメージが多重バリアに無効化されたとき最大1回追加攻撃。対象はランダムな敵3体。主力の前に削るなら行動順とダメージ条件が必要。","source":"https://ichigogames.net/mementomori/fia_trace/"},
+    {"id":"silence-immunity","own":"[錆鉄の空]A.A.","color":"","enemy":["ルナリンド"],"reason":"開幕の沈黙無効で、ルナリンドの沈黙に備える。","condition":"S3は攻撃力上位3人に1ターン。主力を対象内に置き、相手の沈黙が来る時点で無効が残るか確認。","source":"https://ichigogames.net/mementomori/aa_uniform/"},
+    {"id":"dark-crit-down","own":"[在りし日の面影]フィアー","color":"冥","enemy":["パラデア","ルナリンド"],"reason":"敵のクリティカル率を下げ、クリ依存の連鎖を抑える。","condition":"S4の怠惰。味方が敵のアクティブスキルで弱体効果を受けた後に発動するため、初撃から一律に防げない。冥エルフリンデの確定クリティカルには効かない。","source":"https://ichigogames.net/mementomori/fia_trace/","excludeSingle":["[スペルビアの眷属]エルフリンデ","[魔法のキャンディ]ケルベロス","[花束の魔女]ナターシャ"]},
+    {"id":"dark-crit-resist","own":"[二人だけの宝物]フェンリル","color":"冥","enemy":["パラデア","ルナリンド"],"reason":"味方全体の開幕クリティカル耐性率を上げる。","condition":"S4 Lv2以降で全体に60%・1ターン。主力が動くと切れるタイミングに注意。冥エルフリンデの確定クリティカルには効かない。","source":"https://ichigogames.net/mementomori/fenrir_another/","excludeSingle":["[スペルビアの眷属]エルフリンデ","[魔法のキャンディ]ケルベロス","[花束の魔女]ナターシャ"]},
+    {"id":"red-locked-shield","own":"[錆鉄の空]A.A.","color":"紅","enemy":["モルガナ","アーティ","リリコット","アイシェ"],"reason":"解除不可の開幕シールドで初動火力を受ける。","condition":"S4 Lv2で攻撃力トップに、Lv3かつ同属性3人以上の編成で攻撃力上位3人に付与。1ターンで、シールド無視や容量を上回る火力には注意。","source":"https://ichigogames.net/mementomori/aa_uniform/"},
+    {"id":"red-multihit","own":"ネブラ","color":"紅","enemy":["アルトリア","アイシェ","サブリナ","[魔法のキャンディ]ケルベロス"],"reason":"ネブラに集中する連撃を、泡沫の防御貫通低下と気絶で抑える。","condition":"敵の攻撃を本人が生き残るたび泡沫を付け、5スタックで気絶。S3は1～2ターン目のみ。ネブラに当たる回数や相手の耐性・気絶無効に左右される。キャンディケルベロスの直接攻撃は貫通低下で軽減できない。","source":"https://ichigogames.net/mementomori/nebra/"},
+    {"id":"red-iris","own":"アイリス","color":"紅","enemy":["アイシェ","ルシール","アルトリア","リリコット","[花束の魔女]ナターシャ"],"reason":"攻撃力トップを多重バリアと弱体効果無効で守る。","condition":"藍の通常版アイリス。S3 Lv2で付く弱体効果無効は、多重バリアが残る間だけ。主力を攻撃力トップにし、バリアの消費や既に付いた弱体効果に注意。","source":"https://ichigogames.net/mementomori/iris/","reliablePairs":["[スペルビアの眷属]エルフリンデ"]},
+    {"id":"red-fortina","own":"フォルティナ","color":"紅","enemy":["アイシェ","ルシール","アルトリア","リリコット","ルナリンド"],"reason":"開幕の行動阻害無効で主力を動かす。","condition":"通常版フォルティナのS3 Lv3。自身と増減前の攻撃力で最上位の味方を保護。沈黙・気絶などの行動阻害が対象で、毒や単純な火力は対象外。","source":"https://ichigogames.net/mementomori/fortina/"},
+    {"id":"yellow-buff-block","own":"ユルディズ","color":"黄","enemy":["アサヒ","カトレア","ルスティカ","ミフリ","モワノー","[二人だけの宝物]フェンリル"],"reason":"攻撃力の高い敵の後続バフを無効化し、積み直しを妨げる。","condition":"S1で攻撃力上位2体を狙い、Lv2以降は70%で6ターンのバフ無効。既存バフを解除する効果はなく、相手の行動順と付与判定に注意。","source":"https://ichigogames.net/mementomori/yildiz/"},
+    {"id":"azure-shield-burst","own":"シヴィ","color":"黄","enemy":["カトレア","ミフリ","モワノー","ポプリ"],"reason":"藍アタッカーに与ダメージ増加を乗せ、シールドの上から押す。","condition":"S1 Lv2で自身と低速の味方2体に与ダメージ増加。藍3人以上を維持し、主力が対象の2人に入り、シヴィが主力より先に発動できること。シールドを無視する効果ではない。","source":"https://ichigogames.net/mementomori/sivi/","ownColor":"藍","requireAllies":["フローレンス","[湖畔の歌姫]プリマヴェーラ","ソーニャ","ソルティーナ"]},
+    {"id":"elfriede-decoy","own":"イディーネ","color":"","enemy":["[スペルビアの眷属]エルフリンデ"],"reason":"攻撃力トップを耐久役にしてS2の直接攻撃を受ける調整案。","condition":"イディーネを攻撃力トップにできるときだけ検討。冥エルフリンデのS2は条件付きで確定クリティカルと多重バリア無視。実戦からの着想で、耐えられるかはHP・装備・発動条件次第。","source":"https://ichigogames.net/mementomori/video-guides/002/"}
   ];
+  const colors = ['藍','紅','翠','黄','天','冥'];
+  const flexibleSupport = new Set([
+    'ソルティーナ','フェンリル','マーリン','プリマヴェーラ','エヴリン','メルティーユ','ミミ',
+    'フィアー','ルナリンド','ポーラ','グィネヴィア','リーベ','ルシール','リリー','エレイン',
+    'ミラ','フォルティナ','[錆鉄の空]A.A.','[二人だけの宝物]フェンリル','アイリス',
+    'ネブラ','シヴィ','イディーネ','ユルディズ','[在りし日の面影]フィアー'
+  ].map(norm));
+
   function evaluateCounters(names, targets, meta) {
-    const own=new Set(names.map(norm)), hits=[];
-    for(const [index,target] of targets.entries()) {
-      const enemies=new Set((target.characters||[]).map(norm));
-      const color=target.color||['藍','紅','翠','黄','天','冥'].find(c=>(target.characters||[]).filter(n=>meta.get(norm(n))?.color===c).length>=3);
-      for(const rule of counterRules) if(own.has(norm(rule.own))&&((rule.color&&(color===rule.color||(target.characters||[]).some(n=>meta.get(norm(n))?.color===rule.color)))||rule.enemy.some(n=>enemies.has(norm(n))))) hits.push({...rule,targetIndex:index,targetLabel:target.label||`相手${index+1}`});
+    const own = new Set(names.map(norm));
+    const colorCount = color => names.filter(name => meta.get(norm(name))?.color === color).length;
+    const hits = [];
+    let specificity = 0;
+    for (const [index, target] of targets.entries()) {
+      const characters = target.characters || [];
+      const enemies = new Set(characters.map(norm));
+      const enemyColors = characters.map(name => meta.get(norm(name))?.color);
+      // A single character of an attribute in a mixed party is not evidence of a mono team.
+      const color = target.color || colors.find(value => enemyColors.filter(c => c === value).length >= 3);
+      let strongestHit = 0;
+      for (const rule of counterRules) {
+        if (!own.has(norm(rule.own))) continue;
+        if (rule.ownColor && colorCount(rule.ownColor) < 3) continue;
+        if (rule.requireAllies && !rule.requireAllies.some(name => own.has(norm(name)))) continue;
+        const direct = rule.enemy.some(name => enemies.has(norm(name))) ||
+          Boolean(rule.member && enemyColors.includes(rule.color));
+        const aloneExcluded = enemies.size === 1 && rule.excludeSingle?.some(name => enemies.has(norm(name)));
+        if (!direct && (!rule.color || color !== rule.color || aloneExcluded)) continue;
+        const strength = direct ? 2 : 1;
+        strongestHit = Math.max(strongestHit, strength);
+        const extras = rule.redExtra && colorCount('紅') < 4
+          ? ' この候補は紅が4人未満なので、S1の解除数6の編成条件は未達です。' : '';
+        hits.push({...rule, condition:rule.condition + extras, targetIndex:index,
+          direct, targetLabel:target.label || `相手${index+1}`});
+      }
+      specificity += strongestHit;
     }
-    return {hits,covered:new Set(hits.map(h=>h.targetIndex)).size,total:targets.length};
+    return {hits, covered:new Set(hits.map(hit => hit.targetIndex)).size,
+      total:targets.length, specificity};
   }
-  function recommend(data, answer) {
-    const meta=new Map(data.characters.map(c=>[norm(c.name),c]));
-    const owned=new Set(answer.owned.map(norm)), locks=answer.locked.map(norm);
-    const pool=answer.tier==='beginner' ? recipes.map(r=>({characters:r.names, title:r.name, main:r.main, count:null, curated:true})) : data.modes[answer.mode].parties;
-    const seen=new Set(), found=[];
-    for (const p of pool) {
-      const names=p.characters, ids=names.map(norm), key=[...ids].sort().join('|');
-      if (seen.has(key) || names.length!==5 || new Set(ids).size!==5 || names.some(n=>!meta.has(norm(n)))) continue;
-      if (!locks.every(n=>ids.includes(n)) || !matches(names,answer.type,meta)) continue;
-      if (answer.tier==='intermediate' && !names.every(n=>meta.get(norm(n)).isLimited)) continue;
-      if (answer.tier==='beginner' && names.some(n=>meta.get(norm(n)).isLimited)) continue;
-      const missing=names.filter(n=>!owned.has(norm(n)));
-      if (missing.length) continue;
-      seen.add(key);
-      found.push({...p, counter:evaluateCounters(names,answer.targets||[],meta), missing, retained:names.filter(n=>(answer.current||[]).map(norm).includes(norm(n)))});
+
+  function swapCandidates({current, locks, owned, targets, meta, observedParties}) {
+    if (current.length !== 5 || !targets.length) return [];
+    const ids = current.map(norm);
+    if (new Set(ids).size !== 5 || !ids.every(id => owned.has(id) && meta.has(id))) return [];
+    const original = evaluateCounters(current, targets, meta);
+    const originalHits = new Set(original.hits.map(hit => `${hit.targetIndex}:${hit.id}`));
+    const coveredBefore = new Set(original.hits.map(hit => hit.targetIndex));
+    const locked = new Set(locks);
+    const swaps = [];
+    for (const addition of new Set(counterRules.map(rule => rule.own))) {
+      const addedId = norm(addition);
+      if (ids.includes(addedId) || !owned.has(addedId)) continue;
+      const observations = observedParties.filter(party => party.characters.some(name => norm(name) === addedId));
+      for (const [slot, removed] of current.entries()) {
+        if (locked.has(ids[slot]) || !flexibleSupport.has(ids[slot])) continue;
+        const allies = current.filter((_, i) => i !== slot);
+        const characters = current.map((name,i) => i === slot ? addition : name);
+        const counter = evaluateCounters(characters, targets, meta);
+        const newHits = counter.hits.filter(hit => hit.own === addition && !originalHits.has(`${hit.targetIndex}:${hit.id}`));
+        if (!newHits.length || [...coveredBefore].some(index => !counter.hits.some(hit => hit.targetIndex === index))) continue;
+        const documentedAlly = allies.find(name => newHits.some(hit => hit.reliablePairs?.includes(name)));
+        let overlap = 0;
+        let observedAllies = [];
+        for (const party of observations) {
+          const observed = new Set(party.characters.map(norm));
+          const together = allies.filter(name => observed.has(norm(name)));
+          if (together.length > overlap) { overlap = together.length; observedAllies = together; }
+        }
+        // Keep the other four and require actual co-use or a documented tactical pairing.
+        if (!documentedAlly && overlap < 2) continue;
+        swaps.push({characters, counter, swap:{addition, removed, documentedAlly, observedAllies}, fit:overlap});
+      }
     }
-    // Counter coverage first; retain the existing ownership, lock and tier constraints.
-    return found.sort((a,b)=>b.counter.covered-a.counter.covered||b.retained.length-a.retained.length||(b.count||0)-(a.count||0)).slice(0,5);
+    return swaps;
+  }
+
+  function recommend(data, answer) {
+    const meta = new Map(data.characters.map(c => [norm(c.name),c]));
+    const owned = new Set(answer.owned.map(norm));
+    const locks = answer.locked.map(norm);
+    const current = answer.current || [];
+    const currentIds = new Set(current.map(norm));
+    const targets = answer.targets || [];
+    const observedParties = data.modes[answer.mode].parties;
+    const pool = answer.tier === 'beginner'
+      ? recipes.map(r => ({characters:r.names, title:r.name, main:r.main, count:null, curated:true}))
+      : observedParties;
+    const found = new Map();
+
+    function add(party) {
+      const names = party.characters;
+      const ids = names.map(norm);
+      if (names.length !== 5 || new Set(ids).size !== 5 || ids.some(id => !meta.has(id) || !owned.has(id))) return;
+      if (!locks.every(id => ids.includes(id)) || !matches(names,answer.type,meta)) return;
+      if (answer.tier === 'intermediate' && !ids.every(id => meta.get(id).isLimited)) return;
+      if (answer.tier === 'beginner' && ids.some(id => meta.get(id).isLimited)) return;
+      const key = [...ids].sort().join('|');
+      const saved = found.get(key);
+      if (saved) {
+        if (party.swap) { saved.swap = party.swap; saved.fit = party.fit; }
+        return;
+      }
+      found.set(key, {...party, counter:party.counter || evaluateCounters(names, targets, meta),
+        retained:names.filter(name => currentIds.has(norm(name)))});
+    }
+
+    for (const party of pool) add(party);
+    for (const swap of swapCandidates({current, locks, owned, targets, meta, observedParties})) add(swap);
+    return [...found.values()].sort((a,b) => b.counter.covered-a.counter.covered ||
+      b.counter.specificity-a.counter.specificity || b.retained.length-a.retained.length ||
+      (b.count || 0)-(a.count || 0) || (b.fit || 0)-(a.fit || 0)).slice(0,5);
   }
   function strongest(inventory, slots) {
     const result=[];
@@ -2178,8 +2272,11 @@ window.MementoBattleSpeed = (() => {
           const group=partyGroups.find(([,choices])=>choices.some(([name])=>name===label));
           const characters=[];
           if(label.includes('パラデア'))characters.push('パラデア');
-          if(label==='フロ軸藍パ')characters.push('フローレンス');
-          if(label==='コル軸翠パ')characters.push('コルディ');
+          const representative=group?.[1].find(([name])=>name===label)?.[2];
+          if(label.includes('軸') && representative){
+            const [,name,title]=representative;
+            characters.push(title?`[${title}]${name}`:name);
+          }
           targets.push({label,color:group?.[0]||'',characters});
         }
         const detailed=opponents.selectedUnits();
@@ -2200,7 +2297,7 @@ window.MementoBattleSpeed = (() => {
         const intro=tier==='beginner'?'主力を優先して育成する入門モデルです。限定キャラの低凸起用は、スキルが有効になる条件を個別確認してから追加します。':tier==='intermediate'?'全員が限定キャラの編成。育成目標は主力アタッカーLR★5、サポーターSR〜LRです。':'育成目標は全員LR以上〜LR★5です。恒常・限定の両方を候補にします。';
         recommendResults.append(element('p',intro,'help'));
         if(targets.length){
-          recommendResults.append(element('p',`選択した相手${targets.length}件への対策要素を優先しています。掲載済みの編成候補をスキルの仕組みで評価しています。対戦勝率や勝利保証ではありません。装備・凸・速度・対象条件は手動確認が必要です。`,'help'));
+          recommendResults.append(element('p',`選択した相手${targets.length}件への対策要素を優先しています。指定したキャラへの対策を優先し、現在の編成が5人なら成立条件を満たす1枠交換案も検討します。装備・凸・行動順・対象は各候補で確認してください。`,'help'));
           const covered=new Set(candidates.flatMap(p=>p.counter.hits.map(h=>h.targetIndex)));
           const unverified=targets.filter((_,i)=>!covered.has(i));
           if(unverified.length)recommendResults.append(element('p',`表示候補で対策を確認できない相手：${unverified.map(t=>t.label).join(' ／ ')}。人気だけを根拠に、有利とは判定しません。`,'help'));
@@ -2212,7 +2309,16 @@ window.MementoBattleSpeed = (() => {
         }
         for(const [index,party] of candidates.entries()) {
           const card=element('article',undefined,'recommend-card');
-          card.append(element('h3',party.curated?party.title:`おすすめ${index+1} · ${party.count}人採用`));
+          const title=party.curated?party.title:Number.isInteger(party.count)?
+            `おすすめ${index+1} · ${party.count}人採用`:`おすすめ${index+1} · 1枠交換案`;
+          card.append(element('h3',title));
+          if(party.swap){
+            const {removed,addition,documentedAlly,observedAllies}=party.swap;
+            card.append(element('p',`${removed} → ${addition}（今の編成から1枠交換）`));
+            const fit=documentedAlly?`スキルの組み合わせを確認した味方：${documentedAlly}。`:
+              `採用編成で同時起用を確認した味方：${observedAllies.join(' ／ ')}。`;
+            card.append(element('p',fit,'help'));
+          }
           const portraits=element('div',undefined,'ranking-portraits');
           for(const name of party.characters) {
             const unit=catalog.find(r=>engine.norm(r[2]?`[${r[2]}]${r[1]}`:r[1])===engine.norm(name));
@@ -2224,15 +2330,16 @@ window.MementoBattleSpeed = (() => {
             evidence.append(element('h4',party.counter.covered?`対策要素あり：${party.counter.covered}／${targets.length}件の相手`:'対策未確認の参考候補'));
             for(const rule of engine.counterRules){
               const hits=party.counter.hits.filter(h=>h.id===rule.id);if(!hits.length)continue;
-              evidence.append(element('strong',`${rule.own}：${rule.reason}`),element('p',`対象：${hits.map(h=>h.targetLabel).join(' ／ ')}`,'help'),element('p',`条件：${rule.condition}`,'help'));
+              evidence.append(element('strong',`${rule.own}：${rule.reason}`),
+                element('p',`対象：${hits.map(h=>h.direct?h.targetLabel:`${h.targetLabel}（属性からの候補）`).join(' ／ ')}`,'help'),
+                element('p',`条件：${hits[0].condition}`,'help'));
               const link=element('a','根拠：ichigo Games');link.href=rule.source;link.target='_blank';link.rel='noopener noreferrer';evidence.append(link);
             }
-            if(party.counter.hits.some(h=>h.source.endsWith('/012/')))evidence.append(element('p','属性パ解説の評価基準日：2026/7/26。資料確認日：2026/12/13。','help'));
             if(party.counter.covered<targets.length)evidence.append(element('p','対策要素のない相手については、有利・不利を判定していません。','help'));
             card.append(evidence);
           }
-          const missing=`所持 5/5人 · 今の編成から続投 ${party.retained.length}/5人。`;
-          card.append(element('p',missing+' レアリティ・専用武器・育成状況は別途確認してください。','help'));
+          const availability=`所持 5/5人 · 今の編成から続投 ${party.retained.length}/5人。`;
+          card.append(element('p',availability+' レアリティ・専用武器・育成状況は別途確認してください。','help'));
           if(lockedParty.size) card.append(element('p',`固定キャラを全員含みます：${[...lockedParty].join(' ／ ')}`,'help'));
           if(currentParty.size) card.append(element('p',`今の編成から続投：${party.retained.join(' ／ ')||'なし'}`,'help'));
           const policyLabel=element('label','スピルンの配分方針','speed-policy');
