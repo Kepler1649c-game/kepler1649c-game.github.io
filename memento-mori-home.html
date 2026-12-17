@@ -37,6 +37,33 @@
       overflow-wrap: anywhere;
     }
 
+    body {
+      isolation: isolate;
+      min-height: 100vh;
+    }
+
+    .site-background {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--site-wallpaper, none) center top / contain no-repeat;
+    }
+
+    .site-header, .site-footer {
+      background-color: rgba(21, 30, 42, .91);
+    }
+
+    main.wrap {
+      background-color: rgba(21, 30, 42, .78);
+      box-shadow: 0 0 0 .6rem rgba(21, 30, 42, .78);
+      border-radius: .5rem;
+    }
+
+    @media print {
+      .site-background { display: none; }
+    }
+
     .wrap {
       width: min(calc(100% - 2rem), 46rem);
       margin-inline: auto;
@@ -536,6 +563,7 @@
   </style>
 </head>
 <body>
+  <div class="site-background" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="#home">
@@ -751,7 +779,12 @@
     </section>
   </main>
 
-  <footer class="site-footer"><div class="wrap">メメントモリの非公式攻略サイト</div></footer>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>メメントモリの非公式攻略サイト</div>
+      <div>© Bank of Innovation, Inc.　該当画像の転載・配布等は禁止しております。</div>
+    </div>
+  </footer>
 
   <nav class="bottom-nav" aria-label="サイト内メニュー">
     <div class="wrap">
@@ -769,9 +802,30 @@
     const views = Array.from(document.querySelectorAll("[data-view]"));
     const tabs = document.querySelectorAll("[data-tab]");
 
+    const wallpaperBase = "https://mememori-game.com/assets/img/special/download/wallpaper/";
+    const wallpapers = {
+      home: { number: "07" },
+      teams: { number: "01" },
+      league: { number: "02" },
+      guild: { number: "03", pc: "wpvb_01" },
+      characters: { number: "04" },
+      gacha: { number: "05", pc: "wpvb_02" },
+      tools: { number: "06", pc: "wpvb_03" }
+    };
+
+    function wallpaperFor(view, userAgent) {
+      const art = wallpapers[view];
+      const platform = /Android/i.test(userAgent) ? "wpandroid" :
+        /iPhone|iPod/i.test(userAgent) ? "wpios" : "wppc";
+      const filename = platform === "wppc" && art.pc ? art.pc : `${platform}_${art.number}`;
+      return `${wallpaperBase}${filename}.png`;
+    }
+
     function renderView(moveFocus) {
       const requestedId = window.location.hash.slice(1);
       const selected = views.find(view => view.id === requestedId) || views[0];
+      const userAgent = `${navigator.userAgent} ${navigator.userAgentData?.platform || ""}`;
+      document.body.style.setProperty("--site-wallpaper", `url("${wallpaperFor(selected.id, userAgent)}")`);
       for (const view of views) {
         view.hidden = view !== selected;
       }
