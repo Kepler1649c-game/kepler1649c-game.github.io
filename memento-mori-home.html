@@ -1282,7 +1282,7 @@ window.MementoRecommend = (() => {
   const counterRules = [
     {"id":"green-stun","own":"アルトリア","color":"翠","enemy":[],"reason":"S1の連撃で翠属性の敵に気絶を狙う。","condition":"通常版の紅アルトリア。S1 Lv2以降は翠属性への各ヒットで気絶判定70%。先手を取り、攻撃対象と相手の気絶無効・耐性を確認。","source":"https://ichigogames.net/mementomori/artoria/","member":true},
     {"id":"buff-removal","own":"リリコット","color":"黄","enemy":["アムレート","アサヒ","カトレア","ルスティカ","ミフリ","モワノー","[二人だけの宝物]フェンリル"],"reason":"バフの多い敵から解除可能な効果を剥がす。","condition":"S1・S2はバフ数最多の敵を対象に70%で2つ解除。S1は専用Lv1かつ自身以外に紅3人以上で6つ。解除不可には効かず、主力の攻撃前に剥がせる行動順が必要。","source":"https://ichigogames.net/mementomori/lillicotte/","redExtra":true},
-    {"id":"stun-immunity","own":"グィネヴィア","color":"","enemy":["ネブラ","リリー"],"reason":"気絶無効で、敵の行動阻害から主力を守る。","condition":"気絶が来る時点で無効が残るよう、付与対象・継続時間・行動順を確認。","source":"https://ichigogames.net/mementomori/video-guides/012/"},
+    {"id":"stun-immunity","own":"グィネヴィア","color":"","enemy":["ネブラ","リリー"],"reason":"気絶無効で、敵の行動阻害から主力を守る。","condition":"S4 Lv2以降・自身以外に紅2人以上で、初回行動開始時に自身へ付与。専用Lv2で攻撃力上位の味方2人にも付与する。ネブラやリリーより先に無効を付与できるか確認。","source":"https://ichigogames.net/mementomori/video-guides/012/","ownColor":"紅"},
     {"id":"barrier-break","own":"[在りし日の面影]フィアー","color":"","enemy":["パラデア","[サーカスの団長]コルディ"],"reason":"多重バリアに止められた攻撃から追撃し、バリアを削る。","condition":"S1 Lv3で対象へのダメージが多重バリアに無効化されたとき最大1回追加攻撃。対象はランダムな敵3体。主力の前に削るなら行動順とダメージ条件が必要。","source":"https://ichigogames.net/mementomori/fia_trace/"},
     {"id":"silence-immunity","own":"[錆鉄の空]A.A.","color":"","enemy":["ルナリンド"],"reason":"開幕の沈黙無効で、ルナリンドの沈黙に備える。","condition":"S3は攻撃力上位3人に1ターン。主力を対象内に置き、相手の沈黙が来る時点で無効が残るか確認。","source":"https://ichigogames.net/mementomori/aa_uniform/"},
     {"id":"dark-crit-down","own":"[在りし日の面影]フィアー","color":"冥","enemy":["パラデア","ルナリンド"],"reason":"敵のクリティカル率を下げ、クリ依存の連鎖を抑える。","condition":"S4の怠惰。味方が敵のアクティブスキルで弱体効果を受けた後に発動するため、初撃から一律に防げない。冥エルフリンデの確定クリティカルには効かない。","source":"https://ichigogames.net/mementomori/fia_trace/","excludeSingle":["[スペルビアの眷属]エルフリンデ","[魔法のキャンディ]ケルベロス","[花束の魔女]ナターシャ"]},
@@ -1290,10 +1290,17 @@ window.MementoRecommend = (() => {
     {"id":"red-locked-shield","own":"[錆鉄の空]A.A.","color":"紅","enemy":["モルガナ","アーティ","リリコット","アイシェ"],"reason":"解除不可の開幕シールドで初動火力を受ける。","condition":"S4 Lv2で攻撃力トップに、Lv3かつ同属性3人以上の編成で攻撃力上位3人に付与。1ターンで、シールド無視や容量を上回る火力には注意。","source":"https://ichigogames.net/mementomori/aa_uniform/"},
     {"id":"red-multihit","own":"ネブラ","color":"紅","enemy":["アルトリア","アイシェ","サブリナ","[魔法のキャンディ]ケルベロス"],"reason":"ネブラに集中する連撃を、泡沫の防御貫通低下と気絶で抑える。","condition":"敵の攻撃を本人が生き残るたび泡沫を付け、5スタックで気絶。S3は1～2ターン目のみ。ネブラに当たる回数や相手の耐性・気絶無効に左右される。キャンディケルベロスの直接攻撃は貫通低下で軽減できない。","source":"https://ichigogames.net/mementomori/nebra/"},
     {"id":"red-iris","own":"アイリス","color":"紅","enemy":["アイシェ","ルシール","アルトリア","リリコット","[花束の魔女]ナターシャ"],"reason":"攻撃力トップを多重バリアと弱体効果無効で守る。","condition":"藍の通常版アイリス。S3 Lv2で付く弱体効果無効は、多重バリアが残る間だけ。主力を攻撃力トップにし、バリアの消費や既に付いた弱体効果に注意。","source":"https://ichigogames.net/mementomori/iris/","reliablePairs":["[スペルビアの眷属]エルフリンデ"]},
-    {"id":"red-fortina","own":"フォルティナ","color":"紅","enemy":["アイシェ","ルシール","アルトリア","リリコット","ルナリンド"],"reason":"開幕の行動阻害無効で主力を動かす。","condition":"通常版フォルティナのS3 Lv3。自身と増減前の攻撃力で最上位の味方を保護。沈黙・気絶などの行動阻害が対象で、毒や単純な火力は対象外。","source":"https://ichigogames.net/mementomori/fortina/"},
+    {"id":"red-fortina","own":"フォルティナ","color":"紅","enemy":["アイシェ","ルシール","アルトリア","リリコット","ルナリンド","リーベ"],"reason":"開幕の行動阻害無効で主力を動かす。","condition":"通常版フォルティナのS3 Lv3。自身と増減前の攻撃力で最上位の味方を保護。沈黙・気絶などの行動阻害が対象で、毒や単純な火力は対象外。","source":"https://ichigogames.net/mementomori/fortina/"},
     {"id":"yellow-buff-block","own":"ユルディズ","color":"黄","enemy":["アサヒ","カトレア","ルスティカ","ミフリ","モワノー","[二人だけの宝物]フェンリル"],"reason":"攻撃力の高い敵の後続バフを無効化し、積み直しを妨げる。","condition":"S1で攻撃力上位2体を狙い、Lv2以降は70%で6ターンのバフ無効。既存バフを解除する効果はなく、相手の行動順と付与判定に注意。","source":"https://ichigogames.net/mementomori/yildiz/"},
     {"id":"azure-shield-burst","own":"シヴィ","color":"黄","enemy":["カトレア","ミフリ","モワノー","ポプリ"],"reason":"藍アタッカーに与ダメージ増加を乗せ、シールドの上から押す。","condition":"S1 Lv2で自身と低速の味方2体に与ダメージ増加。藍3人以上を維持し、主力が対象の2人に入り、シヴィが主力より先に発動できること。シールドを無視する効果ではない。","source":"https://ichigogames.net/mementomori/sivi/","ownColor":"藍","requireAllies":["フローレンス","[湖畔の歌姫]プリマヴェーラ","ソーニャ","ソルティーナ"]},
-    {"id":"elfriede-decoy","own":"イディーネ","color":"","enemy":["[スペルビアの眷属]エルフリンデ"],"reason":"攻撃力トップを耐久役にしてS2の直接攻撃を受ける調整案。","condition":"イディーネを攻撃力トップにできるときだけ検討。冥エルフリンデのS2は条件付きで確定クリティカルと多重バリア無視。実戦からの着想で、耐えられるかはHP・装備・発動条件次第。","source":"https://ichigogames.net/mementomori/video-guides/002/"}
+    {"id":"elfriede-decoy","own":"イディーネ","color":"","enemy":["[スペルビアの眷属]エルフリンデ"],"reason":"攻撃力トップを耐久役にしてS2の直接攻撃を受ける調整案。","condition":"イディーネを攻撃力トップにできるときだけ検討。冥エルフリンデのS2は条件付きで確定クリティカルと多重バリア無視。実戦からの着想で、耐えられるかはHP・装備・発動条件次第。","source":"https://ichigogames.net/mementomori/video-guides/002/"},
+    {"id":"red-liebe-blue-florence","own":"リーベ","color":"","enemy":["フローレンス"],"ownColor":"紅","reason":"藍フローレンスが攻撃力トップなら、初手の気絶で連撃を止める。","condition":"S1は攻撃後に攻撃力トップへ70%で1ターン気絶。専用Lv2＋紅5人なら上位2人。先手、気絶耐性、藍アイリスなどの保護や味方の弱体解除を確認。","source":"https://ichigogames.net/mementomori/liebe/","reliablePairs":["ルシール"]},
+    {"id":"red-lily-blue-florence","own":"リリー","color":"","enemy":["フローレンス"],"ownColor":"紅","reason":"天リリーを入れて、攻撃力上位の藍フローレンスに初手の気絶を狙う。","condition":"S1 Lv2で70%。通常は攻撃力上位2人、専用Lv1で3人。先手、気絶無効や弱体解除を確認。紅5人から替えるとリーベの2体気絶条件やモルガナの紅人数バフに影響する。","source":"https://ichigogames.net/mementomori/lily/","reliablePairs":["ルシール"]},
+    {"id":"green-iris-red-stun","own":"アイリス","color":"","enemy":["リーベ"],"ownColor":"翠","reason":"藍アイリスを差し込み、リーベに狙われる攻撃力トップを守る。","condition":"S3 Lv2で、攻撃力トップに付与した多重バリアが残る間は弱体効果無効。リーベの攻撃後に気絶判定があるため、気絶の判定までバリアが残るかを確認。翠3人は残す。","source":"https://ichigogames.net/mementomori/iris/"},
+    {"id":"green-artoria-red-magic","own":"[黄金色の聖剣使い]アルトリア","color":"","enemy":["アーティ"],"ownColor":"翠","reason":"アーティの魔法火力を、翠アルトリアの魔法耐久と聖剣の光で受ける。","condition":"聖剣の光にはアクティブスキルの回復が必要。魔法攻撃を受けた味方と翠アルトリアが生存している場合に回復する。紅の物理連撃や一撃で倒れるほどの火力には別の対策が必要。","source":"https://ichigogames.net/mementomori/artoria_golden/","reliablePairs":["コベル","イディーネ","[黄昏の誓い]フローレンス"]},
+    {"id":"yellow-artie-green-tank","own":"アーティ","color":"","enemy":["ユルディズ","[聖なる漆黒の輝く星]ステラ","[黄昏の誓い]フローレンス"],"ownColor":"黄","reason":"紅アーティを黄3人の編成に入れ、翠の物理耐久を魔法で攻める。","condition":"メルランやミフリもアーティの魔法防御低下を活かせる。アーティに火力装備を確保し、先に気絶で止められる場合や相手の魔法耐久が高い場合は成立しにくい。","source":"https://ichigogames.net/mementomori/video-guides/004/","requireAllies":["メルラン","ミフリ"],"reliablePairs":["メルラン","ミフリ"]},
+    {"id":"yellow-trixie-green-carry","own":"トリクシー","color":"","enemy":["[聖なる漆黒の輝く星]ステラ","[黄昏の誓い]フローレンス","ポーラ"],"ownColor":"黄","reason":"開幕を耐え、S2で攻撃力トップの翠主力の次の行動を止める。","condition":"S2の発動後に70%で気絶。Lv3以降は攻撃後に自身がバフ4つ以上なら2ターン。S1の初動気絶ではないので、S2までの生存と対象の攻撃力順位・無効を確認。","source":"https://ichigogames.net/mementomori/trixie/"},
+    {"id":"blue-luke-yellow-shields","own":"ルーク","color":"","enemy":["カトレア","タマ","ミフリ","ルスティカ","モワノー"],"ownColor":"藍","reason":"翠ルークを差し込み、黄のシールドをS2の解除と直接攻撃で突破する。","condition":"S2はランダムな敵1人のシールドを解除してから直接攻撃。Lv4でその攻撃がダメージ無効・シールド・多重バリアを無視する。狙いたい相手に当たるか、S2まで生き残れるか、腕力を確認。","source":"https://ichigogames.net/mementomori/luke/"}
   ];
   const colors = ['藍','紅','翠','黄','天','冥'];
   const flexibleSupport = new Set([
@@ -1307,6 +1314,7 @@ window.MementoRecommend = (() => {
     const own = new Set(names.map(norm));
     const colorCount = color => names.filter(name => meta.get(norm(name))?.color === color).length;
     const hits = [];
+    const favorableTarget = {藍:'紅',紅:'翠',翠:'黄',黄:'藍'};
     let specificity = 0;
     for (const [index, target] of targets.entries()) {
       const characters = target.characters || [];
@@ -1327,8 +1335,10 @@ window.MementoRecommend = (() => {
         strongestHit = Math.max(strongestHit, strength);
         const extras = rule.redExtra && colorCount('紅') < 4
           ? ' この候補は紅が4人未満なので、S1の解除数6の編成条件は未達です。' : '';
+        const opposingColor = color || (enemies.size === 1 ? enemyColors[0] : '');
+        const unfavorable = Boolean(rule.ownColor && favorableTarget[opposingColor] === rule.ownColor);
         hits.push({...rule, condition:rule.condition + extras, targetIndex:index,
-          direct, targetLabel:target.label || `相手${index+1}`});
+          direct, unfavorable, targetLabel:target.label || `相手${index+1}`});
       }
       specificity += strongestHit;
     }
@@ -2330,7 +2340,8 @@ window.MementoBattleSpeed = (() => {
             evidence.append(element('h4',party.counter.covered?`対策要素あり：${party.counter.covered}／${targets.length}件の相手`:'対策未確認の参考候補'));
             for(const rule of engine.counterRules){
               const hits=party.counter.hits.filter(h=>h.id===rule.id);if(!hits.length)continue;
-              evidence.append(element('strong',`${rule.own}：${rule.reason}`),
+              const matchup=hits.some(h=>h.unfavorable)?'属性不利への対策 · ':'';
+              evidence.append(element('strong',`${matchup}${rule.own}：${rule.reason}`),
                 element('p',`対象：${hits.map(h=>h.direct?h.targetLabel:`${h.targetLabel}（属性からの候補）`).join(' ／ ')}`,'help'),
                 element('p',`条件：${hits[0].condition}`,'help'));
               const link=element('a','根拠：ichigo Games');link.href=rule.source;link.target='_blank';link.rel='noopener noreferrer';evidence.append(link);
