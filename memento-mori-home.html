@@ -1790,6 +1790,18 @@ window.MementoBattleSpeed = (() => {
       const refreshMessage=element('p',undefined,'help');refreshMessage.setAttribute('role','status');
       overview.append(overviewTitle,overviewCount,overviewProgress,overviewState,overviewTime,refreshRanking,refreshMessage);
       rankingControls.append(overview);
+      const rankingRegions = [[0,'日本'],[2000,'韓国'],[3000,'アジア'],[4000,'北米'],[5000,'ヨーロッパ'],[6000,'グローバル']];
+      const regionForWorld = world => Math.floor(Number(world)/1000)*1000;
+      function rankingWorldLabel(world){
+        const region=rankingRegions.find(([base])=>base===regionForWorld(world));
+        return `${region[1]} W${Number(world)%1000}`;
+      }
+      const rankingRegion=element('select',undefined,'ranking-available-world');
+      rankingRegion.setAttribute('aria-label','ランキングの地域');
+      for(const [base,name] of rankingRegions){
+        const option=element('option',name);option.value=String(base);rankingRegion.append(option);
+      }
+      const regionLabel=element('label','地域');regionLabel.append(rankingRegion);
       const availableWorld=element('select',undefined,'ranking-available-world');availableWorld.setAttribute('aria-label','取得済みのワールドから選ぶ');
       const worldCoverage=element('section');worldCoverage.setAttribute('aria-label','選択したワールドの取得状況');worldCoverage.hidden=true;
       function localTime(value){return Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'';}
@@ -1806,23 +1818,24 @@ window.MementoBattleSpeed = (() => {
           overviewCount.textContent=rankingLoadError?'ワールド別データを読み込めませんでした。':'ワールド別データを読み込んでいます…';
           overviewProgress.removeAttribute('value');overviewProgress.max=1;
           overviewState.textContent='';overviewTime.textContent='';
-          availableWorld.disabled=true;showWorld.disabled=true;return;
+          availableWorld.disabled=true;rankingRegion.disabled=true;showWorld.disabled=true;return;
         }
-        showWorld.disabled=false;
+        rankingRegion.disabled=false;showWorld.disabled=false;
         const snapshots=Object.values(worldRankings.rankingWorlds||{});
         const target=worldRankings.availableWorlds.length;
         const entries=snapshots.reduce((n,s)=>n+s.entries,0);
         overviewCount.textContent=`取得済み ${snapshots.length}／${target}ワールド · 掲載編成 ${entries.toLocaleString('ja-JP')}件。`;
         overviewProgress.max=target||1;overviewProgress.value=snapshots.length;
         const targets=worldRankings.automation?.worlds;
-        const scopeText=Array.isArray(targets)&&targets.length?` 対象：${worldRankings.availableWorlds.every(w=>targets.includes(w))?`全${worldRankings.availableWorlds.length}ワールド`:targets.length<=5?targets.map(w=>`W${w}`).join('・'):`${targets.length}ワールド`}。`:'';
+        const scopeText=Array.isArray(targets)&&targets.length?` 対象：${worldRankings.availableWorlds.every(w=>targets.includes(w))?`全${worldRankings.availableWorlds.length}ワールド`:targets.length<=5?targets.map(rankingWorldLabel).join('・'):`${targets.length}ワールド`}。`:'';
         overviewState.textContent=collectionState()+scopeText;
         const stamps=[worldRankings.lastRun?.at,...snapshots.map(s=>s.retrievedAt)].filter(t=>Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a));
         overviewTime.textContent=stamps.length?`データ保存日時：${localTime(stamps[0])}（日本時間）。実行途中の取得分は、保存が反映されてから表示されます。`:'取得日時はまだ記録されていません。';
         availableWorld.replaceChildren(element('option','取得済みのワールドから選ぶ'));availableWorld.firstChild.value='';
         for(const world of worldRankings.availableWorlds){
+          if(regionForWorld(world)!==Number(rankingRegion.value))continue;
           const snapshot=worldRankings.rankingWorlds?.[world];if(!snapshot)continue;
-          const option=element('option',`W${world} · 掲載編成${snapshot.entries}件`);
+          const option=element('option',`${rankingWorldLabel(world)} · 掲載編成${snapshot.entries}件`);
           option.value=String(world);availableWorld.append(option);
         }
         availableWorld.disabled=availableWorld.options.length===1;
@@ -1832,7 +1845,7 @@ window.MementoBattleSpeed = (() => {
         worldCoverage.replaceChildren();worldCoverage.hidden=scope==='all';
         if(worldCoverage.hidden)return;
         const snapshot=worldRankings.rankingWorlds?.[scope];
-        worldCoverage.append(element('strong',`W${scope}のランキング掲載編成`));
+        worldCoverage.append(element('strong',`${rankingWorldLabel(scope)}のランキング掲載編成`));
         worldCoverage.append(element('p',snapshot?`候補${snapshot.eligibleCandidates}人 · 有効な5人編成${snapshot.entries}件 · 対象外${snapshot.excludedCandidates}件。`:'新方式のデータはまだ取得されていません。','help'));
       }
       const scopeRow = element('div',undefined,'character-filters');
@@ -1840,7 +1853,7 @@ window.MementoBattleSpeed = (() => {
       worldInput.placeholder='ワールド番号（例：1）';worldInput.setAttribute('aria-label','ランキングのワールド番号');
       const showWorld=element('button','このワールドを表示','primary');showWorld.type='button';
       const showAll=element('button','全体のランキング','plain');showAll.type='button';
-      scopeRow.append(worldInput,showWorld,showAll);rankingControls.append(scopeRow,availableWorld);
+      scopeRow.append(worldInput,showWorld,showAll);rankingControls.append(regionLabel,scopeRow,availableWorld);
       rankingControls.append(element('strong','ランキング掲載編成（BLの参考）'),worldCoverage);
       rankingControls.append(element('p','各ワールドのランキング500件から、返却されたBL順位100位以内の候補を選び、5人編成を集計しています。オートバトル由来の最終保存編成のため、現在のBL防衛とは異なる場合があります。候補が100人未満でも追加取得しません。プレイヤー名・IDは表示も保存もしません。','help'));
       const filterBox=element('section',undefined,'ranking-filter-panel');
@@ -1915,18 +1928,19 @@ window.MementoBattleSpeed = (() => {
           activeRanking={parties:globalRanking.parties,description:`${date.slice(0,4)}/${date.slice(4,6)}/${date.slice(6)}集計 · 全体の採用ランキング。`};
         }else{
           const snapshot=worldRankings.rankingWorlds?.[scope];
-          if(!snapshot){activeRanking=null;renderRanking();rankingStatus.textContent=`W${scope}のランキング掲載編成は新方式で未取得です。取得済みのワールドや全体のランキングを利用できます。`;return;}
+          if(!snapshot){activeRanking=null;renderRanking();rankingStatus.textContent=`${rankingWorldLabel(scope)}のランキング掲載編成は新方式で未取得です。取得済みのワールドや全体のランキングを利用できます。`;return;}
           const names=worldRankings.characters;
           const parties=snapshot.parties.map(p=>({...p,gameIds:p.characters,characters:p.characters.map(id=>canonicalName(names[id]))}));
           const when=new Date(snapshot.retrievedAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
           const note=`ランキング掲載編成 · ${snapshot.entries}件（BL順位100位以内の候補${snapshot.eligibleCandidates}人）。取得日時：${when}。オートバトル由来の最終保存編成です。`;
-          activeRanking={parties,description:`W${scope} · ${note}${worldRankings.lastRun?.status==='error'?' 前回のデータ更新に失敗したため、保存済みの取得分を表示しています。':''}`};
+          activeRanking={parties,description:`${rankingWorldLabel(scope)} · ${note}${worldRankings.lastRun?.status==='error'?' 前回のデータ更新に失敗したため、保存済みの取得分を表示しています。':''}`};
         }
         renderRanking();
       }
       showWorld.addEventListener('click',()=>{
-        const world=worldInput.valueAsNumber;
-        if(!Number.isInteger(world)||world<1||!worldRankings.availableWorlds.includes(world)){
+        const number=worldInput.valueAsNumber;
+        const world=Number(rankingRegion.value)+number;
+        if(!Number.isInteger(number)||number<1||number>999||!worldRankings.availableWorlds.includes(world)){
           worldInput.setCustomValidity('データのあるワールド番号を入力してください。');worldInput.reportValidity();return;
         }
         worldInput.setCustomValidity('');selectScope(String(world));
@@ -1934,7 +1948,11 @@ window.MementoBattleSpeed = (() => {
       worldInput.addEventListener('input',()=>worldInput.setCustomValidity(''));
       worldInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();showWorld.click();}});
       showAll.addEventListener('click',()=>selectScope('all'));
-      availableWorld.addEventListener('change',()=>{if(!availableWorld.value)return;const scope=availableWorld.value;worldInput.value=scope;selectScope(scope);});
+      rankingRegion.addEventListener('change',()=>{
+        worldInput.value='';worldInput.setCustomValidity('');
+        updateCollectionOverview();
+      });
+      availableWorld.addEventListener('change',()=>{if(!availableWorld.value)return;const scope=availableWorld.value;worldInput.value=Number(scope)%1000;selectScope(scope);});
       partyColor.addEventListener('change',renderRanking);
       search.addEventListener('input',renderRanking);attribute.addEventListener('change',updateCharacterSelect);
       add.addEventListener('click',()=>{
@@ -1946,7 +1964,7 @@ window.MementoBattleSpeed = (() => {
       clear.addEventListener('click',()=>{resetFilters();renderRanking();});
       function validateWorldRankings(data){
         if(data?.schema!==2||data.mode!=='battle'||data.sampling!==uniformSampling||!Array.isArray(data.availableWorlds)||!data.characters||!data.worlds||!data.defenseWorlds)throw new Error('Invalid world snapshot');
-        if(!data.availableWorlds.every(w=>Number.isInteger(w)&&w>=1&&w<=999)||new Set(data.availableWorlds).size!==data.availableWorlds.length)throw new Error('Invalid world list');
+        if(!data.availableWorlds.every(w=>Number.isInteger(w)&&w%1000>=1&&rankingRegions.some(([base])=>base===regionForWorld(w)))||new Set(data.availableWorlds).size!==data.availableWorlds.length)throw new Error('Invalid world list');
         for(const [kind,worlds] of [['auto-battle',data.worlds],['battle-defense',data.defenseWorlds]])for(const [world,snapshot] of Object.entries(worlds)){
           if(!/^\d+$/.test(world)||!data.availableWorlds.includes(Number(world))||snapshot.deckType!==kind||!Number.isInteger(snapshot.entries)||snapshot.entries<0||snapshot.entries>100||!Number.isFinite(Date.parse(snapshot.retrievedAt))||!Array.isArray(snapshot.parties))throw new Error('Invalid world');
           if(!snapshot.parties.every(p=>Number.isInteger(p.rank)&&p.rank>0&&Number.isInteger(p.count)&&p.count>0&&Array.isArray(p.characters)&&p.characters.length>=1&&p.characters.length<=5&&new Set(p.characters).size===p.characters.length&&p.characters.every(id=>Number.isInteger(id)&&typeof data.characters[id]==='string'&&data.characters[id].length<100)))throw new Error('Invalid party');
@@ -2705,6 +2723,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261216-2"></script>
+  <script src="site-i18n.js?v=20261217-worlds"></script>
 </body>
 </html>
