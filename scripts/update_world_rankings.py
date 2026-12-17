@@ -153,16 +153,15 @@ def aggregate(rows):
 
 def migrate(data):
     if data.get('schema') == 1:
-        for snapshot in data.get('worlds', {}).values():
-            snapshot['deckType'] = 'auto-battle'
-            snapshot['selection'] = data.get('sampling', 'legacy-published-order')
-        data.update(schema=2, sampling='ranked-auto-decks', defenseWorlds={})
+        data.update(schema=2, sampling='ranked-auto-decks')
         data.pop('failedWorlds', None)
     if data.get('schema') != 2 or data.get('mode') != 'battle':
         raise APIError('Unsupported saved data')
     if not data.get('characters') or not isinstance(data.get('availableWorlds'), list):
         raise APIError('Upload supplied world-party-rankings.json first')
-    data.setdefault('defenseWorlds', {})
+    # Keep the legacy fields for older site readers while dropping retired snapshots.
+    data['worlds'] = {}
+    data['defenseWorlds'] = {}
     previous_worlds = set(data['availableWorlds'])
     all_worlds = sorted(previous_worlds.union(OVERSEAS_WORLDS))
     automation = data.get('automation', {})
@@ -241,7 +240,7 @@ def report(data, lookups, error=None):
     if summary:
         with open(summary, 'a', encoding='utf-8') as stream:
             stream.write('## ワールド別ランキング掲載編成\n\n'+message+'\n\n')
-            stream.write('各ワールドのランキングをcount=500で1回取得。返却されたBL順位1〜100位の候補から、有効な5人編成を集計します。100人に満たない場合も追加照会しません。未登録キャラを含む編成は除外件数に記録して取得を続けます。オートバトル由来の最終保存編成で、現在のBL防衛とは異なる場合があります。プレイヤー名・IDは保存しません。既存の防衛データは別枠で保持します。\n\n')
+            stream.write('各ワールドのランキングをcount=500で1回取得。返却されたBL順位1〜100位の候補から、有効な5人編成を集計します。100人に満たない場合も追加照会しません。未登録キャラを含む編成は除外件数に記録して取得を続けます。オートバトル由来の最終保存編成で、現在のBL防衛とは異なる場合があります。プレイヤー名・IDは保存しません。\n\n')
             if error:
                 stream.write('取得停止: '+error+'。取得済みデータは保持しています。\n')
 
