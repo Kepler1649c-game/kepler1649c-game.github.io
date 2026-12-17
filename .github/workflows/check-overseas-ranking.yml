@@ -1,0 +1,82 @@
+name: Check overseas ranking
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check North America World 1
+        env:
+          TAMAMO_API_KEY: ${{ secrets.TAMAMO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, build_opener
+
+          sys.path.insert(0, str(Path("scripts").resolve()))
+          from update_world_rankings import API, APIError, NoRedirect, ranking_players
+
+          def report(message):
+              print(message, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(message + "\n\n")
+
+          report("## 北米W1（ワールドID 4001）の取得テスト")
+          key = os.environ.get("TAMAMO_API_KEY", "").strip()
+          if not key:
+              report("TAMAMO_API_KEY が設定されていません。")
+              raise SystemExit(1)
+
+          query = urlencode({
+              "ranking": 1, "display": 7, "count": 500,
+              "start": 0, "isdeckminify": "false",
+          })
+          request = Request(f"{API}/getRanking/4001?{query}", headers={
+              "Authorization": "ApiKey " + key,
+              "Accept": "application/json",
+              "User-Agent": "MementoMori-party-guide/3.1",
+          })
+          try:
+              with build_opener(NoRedirect()).open(request, timeout=30) as response:
+                  raw = response.read(12_000_001)
+              if len(raw) > 12_000_000:
+                  raise APIError("Response too large")
+              payload = json.loads(raw)
+              if not isinstance(payload, dict) or payload.get("status") != 200:
+                  status = payload.get("status") if isinstance(payload, dict) else None
+                  code = status if type(status) is int else "不明"
+                  report(f"APIが正常な応答を返しませんでした（status {code}）。")
+                  raise SystemExit(1)
+              data = payload.get("data")
+              selected = ranking_players(data, allow_empty=True)
+          except HTTPError as error:
+              report(f"照会失敗（HTTP {error.code}）。")
+              raise SystemExit(1) from None
+          except (URLError, TimeoutError, ConnectionError):
+              report("照会失敗（通信エラー）。")
+              raise SystemExit(1) from None
+          except (APIError, ValueError, UnicodeError):
+              report("API応答の形式を検証できませんでした。")
+              raise SystemExit(1) from None
+
+          full_teams = sum(len(row["auto"] or []) == 5 for row in selected.values())
+          report(f"取得行数 {len(data['PlayerData'])}件／バトリ100位以内 {len(selected)}人／有効な5人編成 {full_teams}件")
+          if not full_teams:
+              report("バトリ100位以内の有効な5人編成を確認できませんでした。")
+              raise SystemExit(1)
+          report("北米W1のバトリ順位と5人編成を確認できました。")
+          PY
