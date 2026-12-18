@@ -1946,9 +1946,7 @@ window.MementoBattleSpeed = (() => {
       let rankingLoadError = false;
       let rankingRefreshBusy = false;
       const uniformSampling='ranked-auto-decks';
-      const selectedFilters = new Set();
       const rankingChecks = new Set();
-      const fold = value => String(value).normalize('NFKC').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/\s+/g,'').toLowerCase();
       function normalizedUnit(name) { return String(name).normalize('NFKC').replace(/\s+/g, ''); }
       function canonicalName(name) {
         // First editions of witches use a title in 【】; variants use ［］.
@@ -1986,7 +1984,6 @@ window.MementoBattleSpeed = (() => {
         const option=element('option',name);option.value=String(base);rankingRegion.append(option);
       }
       const regionLabel=element('label','地域');regionLabel.append(rankingRegion);
-      const availableWorld=element('select',undefined,'ranking-available-world');availableWorld.setAttribute('aria-label','取得済みのワールドから選ぶ');
       const worldCoverage=element('section');worldCoverage.setAttribute('aria-label','選択したワールドの取得状況');worldCoverage.hidden=true;
       function localTime(value){return Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'';}
       function collectionState(){
@@ -2002,7 +1999,7 @@ window.MementoBattleSpeed = (() => {
           overviewCount.textContent=rankingLoadError?'ワールド別データを読み込めませんでした。':'ワールド別データを読み込んでいます…';
           overviewProgress.removeAttribute('value');overviewProgress.max=1;
           overviewState.textContent='';overviewTime.textContent='';
-          availableWorld.disabled=true;rankingRegion.disabled=true;showWorld.disabled=true;return;
+          rankingRegion.disabled=true;showWorld.disabled=true;return;
         }
         rankingRegion.disabled=false;showWorld.disabled=false;
         const snapshots=Object.values(worldRankings.rankingWorlds||{});
@@ -2015,15 +2012,6 @@ window.MementoBattleSpeed = (() => {
         overviewState.textContent=collectionState()+scopeText;
         const stamps=[worldRankings.lastRun?.at,...snapshots.map(s=>s.retrievedAt)].filter(t=>Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a));
         overviewTime.textContent=stamps.length?`データ保存日時：${localTime(stamps[0])}（日本時間）。実行途中の取得分は、保存が反映されてから表示されます。`:'取得日時はまだ記録されていません。';
-        availableWorld.replaceChildren(element('option','取得済みのワールドから選ぶ'));availableWorld.firstChild.value='';
-        for(const world of worldRankings.availableWorlds){
-          if(regionForWorld(world)!==Number(rankingRegion.value))continue;
-          const snapshot=worldRankings.rankingWorlds?.[world];if(!snapshot)continue;
-          const option=element('option',`${rankingWorldLabel(world)} · 掲載編成${snapshot.entries}件`);
-          option.value=String(world);availableWorld.append(option);
-        }
-        availableWorld.disabled=availableWorld.options.length===1;
-        if([...availableWorld.options].some(o=>o.value===activeScope))availableWorld.value=activeScope;
       }
       function updateWorldCoverage(scope){
         worldCoverage.replaceChildren();worldCoverage.hidden=scope==='all';
@@ -2037,50 +2025,39 @@ window.MementoBattleSpeed = (() => {
       worldInput.placeholder='ワールド番号（例：1）';worldInput.setAttribute('aria-label','ランキングのワールド番号');
       const showWorld=element('button','このワールドを表示','primary');showWorld.type='button';
       const showAll=element('button','全体のランキング','plain');showAll.type='button';
-      scopeRow.append(worldInput,showWorld,showAll);rankingControls.append(regionLabel,scopeRow,availableWorld);
+      scopeRow.append(worldInput,showWorld,showAll);rankingControls.append(regionLabel,scopeRow);
       rankingControls.append(element('strong','ランキング掲載編成（BLの参考）'),worldCoverage);
       rankingControls.append(element('p','各ワールドのランキング500件から、返却されたBL順位100位以内の候補を選び、5人編成を集計しています。オートバトル由来の最終保存編成のため、現在のBL防衛とは異なる場合があります。候補が100人未満でも追加取得しません。プレイヤー名・IDは表示も保存もしません。','help'));
       const filterBox=element('section',undefined,'ranking-filter-panel');
       filterBox.setAttribute('aria-label','編成を絞り込む');
       filterBox.append(element('h3','編成を絞り込む'));
-      const partyColor=element('select');partyColor.setAttribute('aria-label','パーティの属性で絞り込む');
-      for(const color of ['', ...attributes]){const option=element('option',color==='灯'?'灯属性を含む':color?`${color}パ（${color}属性3人以上）`:'すべての編成');option.value=color;partyColor.append(option);}
-      const colorLabel=element('label','パーティの属性');colorLabel.append(partyColor);
-      filterBox.append(colorLabel,element('p','染めパーティは同じ属性のキャラが3人以上の編成です。天・冥は実際の属性で数えます。「灯属性を含む」は灯キャラが1人以上の編成を表示します。','help'),element('h4','含まれるキャラで絞り込む'));
-      const search=element('input');search.type='search';search.placeholder='キャラ名・二つ名で検索';search.setAttribute('aria-label','ランキングのキャラ名で検索');
-      const attribute=element('select');attribute.setAttribute('aria-label','ランキングの絞り込みキャラの属性');
-      for(const color of ['', ...attributes]){const o=element('option',color||'全属性');o.value=color;attribute.append(o);}
-      const filters=element('div',undefined,'character-filters');filters.append(search,attribute);
-      const addRow=element('div',undefined,'character-filters');
-      const characterSelect=element('select');characterSelect.setAttribute('aria-label','ランキングに含めるキャラ');
-      const add=element('button','このキャラで絞る','primary');add.type='button';
-      addRow.append(characterSelect,add);
-      const chips=element('div',undefined,'ranking-filter-chips');
+      const partyTypeFilter=element('select');
+      const partyTypes = ['', ...attributes, '魔法', '混合'];
+      for(const type of partyTypes){
+        const option=element('option',type==='灯'?'灯属性を含む':type?`${type}パ`:'すべての編成');
+        option.value=type;partyTypeFilter.append(option);
+      }
+      const typeLabel=element('label','パーティのタイプ');typeLabel.append(partyTypeFilter);
       const clear=element('button','絞り込みを解除','plain');clear.type='button';
-      filterBox.append(filters,addRow,chips,element('p','複数追加すると、選んだ全員を含む編成だけ表示します。検索や絞り込みで隠れても、編成の選択は残ります。','help'),clear);
+      filterBox.append(typeLabel,element('p','属性パは同じ属性が3人以上、魔法パはソーサラーが3人以上、混合パは3人以上そろう属性がない編成です。灯キャラが1人でもいる編成は「灯属性を含む」で表示します。','help'),clear);
       rankingControls.append(filterBox);
       const selectedCount=element('p','', 'help'); rankingControls.append(selectedCount);
-      function availableNames() {
-        return [...new Set((activeRanking?.parties||[]).flatMap(p=>p.characters))].sort((a,b)=>a.localeCompare(b,'ja'));
-      }
-      function updateCharacterSelect() {
-        const previous=characterSelect.value;
-        characterSelect.replaceChildren(element('option','キャラを選択'));
-        characterSelect.firstChild.value='';
-        for(const name of availableNames()){
-          if(selectedFilters.has(name)||!(window.MementoI18n?window.MementoI18n.matchesCharacter(name,search.value):fold(name).includes(fold(search.value)))||(attribute.value&&unitFor(name)?.[0]!==attribute.value)) continue;
-          const o=element('option',name);o.value=name;characterSelect.append(o);
-        }
-        if([...characterSelect.options].some(o=>o.value===previous))characterSelect.value=previous;
-        add.disabled=characterSelect.options.length<2||selectedFilters.size>=5;
+      const rankingEngine=window.MementoRecommend;
+      const rankingMeta=new Map(JSON.parse(document.getElementById('recommendation-snapshot').textContent)
+        .characters.map(c=>[rankingEngine.norm(c.name),c]));
+      function matchesRankingType(characters,type){
+        if(!type)return true;
+        const names=characters.map(canonicalName);
+        if(type==='灯')return names.some(name=>rankingMeta.get(rankingEngine.norm(name))?.color==='灯');
+        if(type==='混合')return names.every(name=>rankingMeta.has(rankingEngine.norm(name))) &&
+          !attributes.some(color=>rankingEngine.matches(names,`${color}パーティ`,rankingMeta));
+        return rankingEngine.matches(names,`${type}パーティ`,rankingMeta);
       }
       function renderRanking() {
         rankingGrid.replaceChildren();
-        updateCharacterSelect();
         selectedCount.textContent=`ランキングから ${rankingChecks.size}編成を選択中`;
         if(!activeRanking) return;
-        const query=fold(search.value);
-        const parties=activeRanking.parties.filter(p=>(!partyColor.value||p.characters.filter(n=>unitFor(n)?.[0]===partyColor.value).length>=(partyColor.value==='灯'?1:3))&&[...selectedFilters].every(n=>p.characters.includes(n))&&(!query||p.characters.some(n=>window.MementoI18n?window.MementoI18n.matchesCharacter(n,search.value):fold(n).includes(query))));
+        const parties=activeRanking.parties.filter(p=>matchesRankingType(p.characters,partyTypeFilter.value));
         for(const party of parties){
           const card=element('label',undefined,'opponent-party ranked-party');
           const check=element('input');check.type='checkbox';check.name='opponent-party';
@@ -2102,7 +2079,7 @@ window.MementoBattleSpeed = (() => {
         if(!parties.length)rankingGrid.append(element('p',activeRanking.parties.length?'条件に一致する編成がありません。絞り込みを解除して試してください。':'表示できる5人編成はまだありません。','help'));
         rankingStatus.textContent=`${activeRanking.description} ${parties.length}／${activeRanking.parties.length}編成を表示。キャラの並びは配置順を表しません。${rankingLoadError?(worldDataLoaded?' 前回読み込んだワールド別データを表示中。':' ワールド別データの読込に失敗しています。'):''}`;
       }
-      function resetFilters(){selectedFilters.clear();search.value='';attribute.value='';partyColor.value='';chips.replaceChildren();}
+      function resetFilters(){partyTypeFilter.value='';}
       function selectScope(scope) {
         if(scope!==activeScope){rankingChecks.clear();resetFilters();}
         activeScope=scope;
@@ -2112,7 +2089,7 @@ window.MementoBattleSpeed = (() => {
           activeRanking={parties:globalRanking.parties,description:`${date.slice(0,4)}/${date.slice(4,6)}/${date.slice(6)}集計 · 全体の採用ランキング。`};
         }else{
           const snapshot=worldRankings.rankingWorlds?.[scope];
-          if(!snapshot){activeRanking=null;renderRanking();rankingStatus.textContent=`${rankingWorldLabel(scope)}のランキング掲載編成は新方式で未取得です。取得済みのワールドや全体のランキングを利用できます。`;return;}
+          if(!snapshot){activeRanking=null;renderRanking();rankingStatus.textContent=`${rankingWorldLabel(scope)}のランキング掲載編成は新方式で未取得です。別のワールドや全体のランキングを利用できます。`;return;}
           const names=worldRankings.characters;
           const parties=snapshot.parties.map(p=>({...p,gameIds:p.characters,characters:p.characters.map(id=>canonicalName(names[id]))}));
           const when=new Date(snapshot.retrievedAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
@@ -2136,15 +2113,7 @@ window.MementoBattleSpeed = (() => {
         worldInput.value='';worldInput.setCustomValidity('');
         updateCollectionOverview();
       });
-      availableWorld.addEventListener('change',()=>{if(!availableWorld.value)return;const scope=availableWorld.value;worldInput.value=Number(scope)%1000;selectScope(scope);});
-      partyColor.addEventListener('change',renderRanking);
-      search.addEventListener('input',renderRanking);attribute.addEventListener('change',updateCharacterSelect);
-      add.addEventListener('click',()=>{
-        const name=characterSelect.value;if(!name||selectedFilters.size>=5)return;
-        selectedFilters.add(name);search.value='';
-        const chip=element('button',`${name} ×`,'plain');chip.type='button';chip.setAttribute('aria-label',`${name}の絞り込みを解除`);
-        chip.addEventListener('click',()=>{selectedFilters.delete(name);chip.remove();renderRanking();});chips.append(chip);renderRanking();
-      });
+      partyTypeFilter.addEventListener('change',renderRanking);
       clear.addEventListener('click',()=>{resetFilters();renderRanking();});
       function validateWorldRankings(data){
         if(data?.schema!==2||data.mode!=='battle'||data.sampling!==uniformSampling||!Array.isArray(data.availableWorlds)||!data.characters||!data.worlds||!data.defenseWorlds)throw new Error('Invalid world snapshot');
@@ -2921,6 +2890,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261218-cinder"></script>
+  <script src="site-i18n.js?v=20261218-ranking-filters"></script>
 </body>
 </html>
