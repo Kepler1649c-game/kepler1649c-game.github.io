@@ -460,7 +460,42 @@
     .speed-policy { display: grid; gap: .4rem; margin-top: 1rem; }
     .speed-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0; }
     .survey-footer { flex-wrap: wrap; }
-    .speed-summary { color: var(--accent); font-weight: 700; }
+    .speed-summary {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: .25rem; margin: .7rem 0; text-align: center;
+    }
+    .speed-summary > div { padding: .35rem .1rem; border-block: 1px solid var(--line); }
+    .speed-summary dt, .speed-order-label { color: var(--muted); font-size: .75rem; }
+    .speed-summary dd {
+      margin: 0; font-size: clamp(.875rem, 4.25vw, 1.2rem);
+      color: var(--accent); font-weight: 700; white-space: nowrap;
+    }
+    .speed-order { list-style: none; padding: 0; margin: 0 0 1rem; }
+    .speed-order-heading, .speed-order-row {
+      display: grid; grid-template-columns: 1.875rem minmax(0,1fr) max-content;
+      column-gap: .45rem; align-items: center;
+    }
+    .speed-order-heading { padding: 0 .35rem .3rem; }
+    .speed-order-heading :first-child { grid-column: 1 / 3; }
+    .speed-order-row {
+      padding: .6rem .35rem; row-gap: .25rem; border-top: 1px solid var(--line);
+    }
+    .speed-order-row:last-child { border-bottom: 1px solid var(--line); }
+    .speed-order-rank {
+      display: grid; place-items: center; min-height: 1.75rem;
+      border-radius: .35rem; background: var(--accent); color: #20192a; font-weight: 750;
+    }
+    .speed-order-name { overflow-wrap: anywhere; line-height: 1.3; }
+    .speed-order-value {
+      font-size: clamp(.95rem, 4.4vw, 1.2rem); font-weight: 750;
+      color: var(--accent); white-space: nowrap; text-align: right;
+    }
+    .speed-summary dd, .speed-order-rank, .speed-order-value { font-variant-numeric: tabular-nums; }
+    .speed-order-meta {
+      grid-column: 2 / -1; display: flex; flex-wrap: wrap;
+      gap: .15rem .7rem; color: var(--muted); font-size: .75rem;
+    }
+    .speed-order-buff { white-space: nowrap; }
     .character-card:has(input:disabled) { opacity: .45; }
     .rune-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
     .rune-item { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.83rem; }
@@ -2385,17 +2420,43 @@ window.MementoBattleSpeed = (() => {
           function finish(result,token){
             if(token!==generation||!card.isConnected)return;
             stop();allocation.replaceChildren();
-            allocation.append(element('p',`平均 ${formatter.format(result.average)} ／ 最速 ${formatter.format(result.fastest)} ／ 最遅 ${formatter.format(result.slowest)}`,'speed-summary'));
+            const summary=element('dl',undefined,'speed-summary');
+            for(const [label,speed] of [['平均',result.average],['最速',result.fastest],['最遅',result.slowest]]){
+              const metric=element('div');
+              metric.append(element('dt',label),element('dd',formatter.format(speed)));
+              summary.append(metric);
+            }
+            allocation.append(summary);
             allocation.append(element('p',result.optimal?'この入力条件での最大値を確認しました。':`探索時間内で見つかった最良案です。最大値の証明は未完了です（上限目安 ${formatter.format(result.upperBound)}）。`,'help'));
-            const table=element('table',undefined,'recommend-table');const head=element('tr');
-            for(const title of ['キャラ','スピルン','自動バフ','計算速度'])head.append(element('th',title));table.append(head);
+            const orderHeading=element('div',undefined,'speed-order-heading');
+            orderHeading.append(element('span','行動順の目安','speed-order-label'),element('span','計算速度','speed-order-label'));
+            const orderList=element('ol',undefined,'speed-order');
+            orderList.setAttribute('role','list');
+            orderList.setAttribute('aria-label','行動順の目安');
             const order=party.characters.map((_,i)=>i).sort((a,b)=>result.speeds[b]-result.speeds[a]||a-b);
-            for(const i of order){const row=element('tr');row.append(element('td',party.characters[i]),element('td',result.allocations[i].length?result.allocations[i].map(l=>`Lv.${l}`).join(' / '):'なし'),element('td',`+${result.percents[i]}%`),element('td',formatter.format(result.speeds[i])));table.append(row);}
+            let rank=0;
+            order.forEach((i,index)=>{
+              const speed=result.speeds[i];
+              const tiedWithPrevious=index>0&&speed===result.speeds[order[index-1]];
+              if(!tiedWithPrevious)rank=index+1;
+              const tied=tiedWithPrevious||speed===result.speeds[order[index+1]];
+              const row=element('li',undefined,'speed-order-row');
+              row.value=rank;
+              const meta=element('div',undefined,'speed-order-meta');
+              const runes=element('span');
+              runes.append(element('span','スピルン'),' ',result.allocations[i].length?result.allocations[i].map(level=>`Lv.${level}`).join(' / '):element('span','なし'));
+              const buff=element('span',undefined,'speed-order-buff');
+              buff.append(element('span','自動バフ'),` +${result.percents[i]}%`);
+              meta.append(runes,buff);
+              if(tied)meta.append(element('span','同速'));
+              row.append(element('span',String(rank),'speed-order-rank'),element('strong',party.characters[i],'speed-order-name'),element('span',formatter.format(speed),'speed-order-value'),meta);
+              orderList.append(row);
+            });
             const detail=element('details',undefined,'opponent-detail');detail.append(element('summary','速度バフの内訳とルーン在庫'));
             for(let i=0;i<party.characters.length;i++)detail.append(element('p',`${party.characters[i]}：バフ前 ${formatter.format(result.rawSpeeds[i])} ／ ${result.breakdown[i].map(b=>`${b.from}（${b.effect}）+${b.percent}%`).join('、')||'速度バフなし'}`,'help'));
             const stockTable=element('table',undefined,'recommend-table');const stockHead=element('tr');for(const title of ['Lv','所持','使用','残り'])stockHead.append(element('th',title));stockTable.append(stockHead);
             for(const r of result.usage){const row=element('tr');for(const value of [r.level,r.owned,r.used,r.remaining])row.append(element('td',formatter.format(value)));stockTable.append(row);}detail.append(stockTable);
-            allocation.append(table,detail,element('p','1人3枠・合成／分解なし。通常の速度増加率は加算し、計算途中の小数は保持します。表は計算速度が速い順です。専用武器・属性・配置・最遅対象は今回の編成から判定しています。','help'),element('p','第1ターンの行動順決定後に掛かる効果や敵側の速度デバフは含めません。速度乱数と希望行動順の成功率は計算対象外です。各パーティ候補は同じ在庫を使った別々の比較案です。','help'));
+            allocation.append(orderHeading,orderList,detail,element('p','1人3枠・合成／分解なし。通常の速度増加率は加算し、計算途中の小数は保持します。表は計算速度が速い順です。専用武器・属性・配置・最遅対象は今回の編成から判定しています。','help'),element('p','第1ターンの行動順決定後に掛かる効果や敵側の速度デバフは含めません。速度乱数と希望行動順の成功率は計算対象外です。各パーティ候補は同じ在庫を使った別々の比較案です。','help'));
           }
           function fail(error,token){if(token!==generation||!card.isConnected)return;stop();allocation.replaceChildren(element('p',`計算できませんでした：${error.message||error}`,'help'));}
           calculate.addEventListener('click',()=>{
@@ -2890,6 +2951,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261218-ranking-filters"></script>
+  <script src="site-i18n.js?v=20261218-speed-order"></script>
 </body>
 </html>
