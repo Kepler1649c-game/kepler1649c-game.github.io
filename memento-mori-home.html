@@ -504,6 +504,9 @@
     .speed-turn-inputs[hidden], .speed-loading[hidden] { display: none; }
     .speed-turn-inputs label { display: grid; grid-template-columns: 1.5rem minmax(0,1fr); align-items: center; gap: .4rem; }
     .speed-turn-plan { line-height: 1.65; overflow-wrap: anywhere; }
+    .speed-turn-preview { margin: .5rem 0 0; padding-inline-start: 1.65rem; }
+    .speed-turn-preview li { padding-block: .15rem; }
+    .speed-turn-preview small { display: block; color: var(--muted); line-height: 1.4; }
     .speed-turn-reason { flex-basis: 100%; }
     .speed-turn-warning { border-inline-start: .2rem solid var(--accent); padding-inline-start: .6rem; }
     .speed-loading { display: flex; align-items: center; gap: .75rem; padding: .65rem 0; }
@@ -1798,18 +1801,18 @@ window.MementoBattleSpeed = (() => {
         if(bestMatches===pairs.length&&Math.min(globalUpper,metric(high))<bestScore-1e-8)return;
       }
       const i=order[depth];
-      const sorted=[...combos].sort((a,b)=>{
-        if(turnOrder.length){
-          const before=order[depth-1],after=order.slice(depth+1);
-          const ceiling=before===undefined?Infinity:(Number(characters[before].base)+chosen[before].delta)*upperFactors[before];
-          const floor=after.reduce((top,index)=>Math.max(top,Number(characters[index].base)*lowerFactors[index]),0);
-          const penalty=combo=>Math.max(0, floor-(Number(characters[i].base)+combo.delta)*upperFactors[i])
-            +Math.max(0,(Number(characters[i].base)+combo.delta)*lowerFactors[i]-ceiling);
-          return penalty(a)-penalty(b)||(depth===0?b.delta-a.delta:a.delta-b.delta)||b.levels.length-a.levels.length;
-        }
-        if(goal==='slowest'){const target=best?Math.max(0,(bestScore+0.001)/(1+optimistic[i]/100)-Number(characters[i].base)):0;return Math.abs(a.delta-target)-Math.abs(b.delta-target)||b.levels.length-a.levels.length;}
-        return b.delta-a.delta;
-      });
+      let sorted;
+      if(turnOrder.length){
+        const before=order[depth-1];
+        const ceiling=before===undefined?Infinity:(Number(characters[before].base)+chosen[before].delta)*upperFactors[before];
+        const floor=order.slice(depth+1).reduce((top,index)=>Math.max(top,Number(characters[index].base)*lowerFactors[index]),0);
+        const penalty=combo=>Math.max(0,floor-(Number(characters[i].base)+combo.delta)*upperFactors[i])
+          +Math.max(0,(Number(characters[i].base)+combo.delta)*lowerFactors[i]-ceiling);
+        sorted=[...combos].sort((a,b)=>penalty(a)-penalty(b)||(depth===0?b.delta-a.delta:a.delta-b.delta)||b.levels.length-a.levels.length);
+      }else if(goal==='slowest'){
+        const target=best?Math.max(0,(bestScore+0.001)/(1+optimistic[i]/100)-Number(characters[i].base)):0;
+        sorted=[...combos].sort((a,b)=>Math.abs(a.delta-target)-Math.abs(b.delta-target)||b.levels.length-a.levels.length);
+      }else sorted=[...combos].sort((a,b)=>b.delta-a.delta);
       for(const combo of sorted)if(combo.counts.every((count,l)=>count<=available[l])){
         chosen[i]=combo;for(let l=0;l<=15;l++)available[l]-=combo.counts[l];search(depth+1);for(let l=0;l<=15;l++)available[l]+=combo.counts[l];chosen[i]=null;
         if(proofReached())return;
@@ -2396,6 +2399,7 @@ window.MementoBattleSpeed = (() => {
         {ids:[149,174,176,192,204,136,169,213,126,133,903],priority:2,enemySetup:true,reason:'先に敵の攻撃や強化を妨害する'},
         {ids:[101,145,159,178,120,127,121,122,134,812],priority:3,reason:'条件や確率に応じて敵の行動を妨害できる'},
         {ids:[105,124,141,148],priority:3,reason:'敵の状態や攻撃結果に応じて、バフ解除や弱体化を狙える'},
+        {ids:[198],priority:5,reason:'味方の自傷で解析を貯めてから初手の火力を出す',needsSelfDamage:true},
         {ids:[186],priority:5,reason:'先行役の弱体効果を受けた敵に対して火力が上がる',needsDebuff:true},
         {ids:[157,216,904],priority:5,reason:'回復を活かすため、攻撃や先行支援の後を目安にする'}
       ];
@@ -2510,24 +2514,40 @@ window.MementoBattleSpeed = (() => {
             label.append(element('span',String(rank+1)),select);turnInputs.append(label);
             return select;
           });
-          const turnPlan=element('p',undefined,'help speed-turn-plan');
-          turnSettings.append(turnModeLabel,turnInputs,turnPlan);
+          const turnHint=element('p','同じキャラを選ぶと、元の位置のキャラと入れ替わります。','help');
+          const turnPlan=element('ol',undefined,'speed-turn-preview');
+          turnPlan.setAttribute('aria-label','おすすめの行動順');
+          turnSettings.append(turnModeLabel,turnInputs,turnHint,turnPlan);
           const roles=settingsRows.map(({unit})=>openingRoleById.get(String(unit.id)));
           const hasDebuff=roles.some(role=>role?.enemySetup);
+          const selfDamageOpeners=new Set(['リリコット','リーベ','[聖槍の守護騎士]アレクサンドラ','[冬麗の渡り鳥]ティリー']);
+          const hasSelfDamage=party.characters.some(name=>selfDamageOpeners.has(name));
+          const roleApplies=role=>role&&(!role.needsDebuff||hasDebuff)&&(!role.needsSelfDamage||hasSelfDamage);
+          let savedCustomOrder=null;
           function recommendTurnOrder(){
             const characters=getCharacters();
             const state=window.MementoBattleSpeed.evaluate({characters,allocations:characters.map(()=>[]),rules:speedRules,effects:recommendationData.runeEffects.speed});
-            const priority=i=>roles[i]&&(!roles[i].needsDebuff||hasDebuff)?roles[i].priority:4;
+            const priority=i=>roleApplies(roles[i])?roles[i].priority:4;
             return characters.map((_,i)=>i).sort((a,b)=>priority(a)-priority(b)||state.speeds[b]-state.speeds[a]||a-b);
           }
           function refreshTurnInputs(){
             const automatic=turnMode.value==='recommended';
             turnInputs.hidden=automatic;
+            turnHint.hidden=automatic;
+            turnPlan.hidden=!automatic;
+            const recommended=recommendTurnOrder();
             if(automatic){
-              const recommended=recommendTurnOrder();
-              turnSelects.forEach((select,rank)=>{select.value=String(recommended[rank]);select.dataset.previous=select.value;});
-              turnPlan.textContent=recommended.map(i=>party.characters[i]).join(' → ');
-            }else turnPlan.textContent='同じキャラを選ぶと、元の位置のキャラと入れ替わります。';
+              turnPlan.replaceChildren(...recommended.map(i=>{
+                const row=element('li',party.characters[i]);
+                if(roleApplies(roles[i]))row.append(element('small',roles[i].reason));
+                return row;
+              }));
+            }else{
+              turnSelects.forEach((select,rank)=>{
+                select.value=String((savedCustomOrder||recommended)[rank]);
+                select.dataset.previous=select.value;
+              });
+            }
           }
           refreshTurnInputs();
           const loading=element('div',undefined,'speed-loading');
@@ -2586,7 +2606,7 @@ window.MementoBattleSpeed = (() => {
               meta.append(runes,buff);
               if(tied)meta.append(element('span','同速'));
               const role=roles[i];
-              if(request.automatic&&role&&(!role.needsDebuff||hasDebuff))meta.append(element('span',role.reason,'speed-turn-reason'));
+              if(request.automatic&&roleApplies(role))meta.append(element('span',role.reason,'speed-turn-reason'));
               row.append(element('span',String(rank),'speed-order-rank'),element('strong',party.characters[i],'speed-order-name'),element('span',formatter.format(speed),'speed-order-value'),meta);
               orderList.append(row);
             });
@@ -2628,7 +2648,7 @@ window.MementoBattleSpeed = (() => {
           for(const select of turnSelects)select.addEventListener('change',()=>{
             const other=turnSelects.find(item=>item!==select&&item.value===select.value);
             if(other)other.value=select.dataset.previous;
-            for(const item of turnSelects)item.dataset.previous=item.value;
+            savedCustomOrder=turnSelects.map(item=>Number(item.value));
             invalidate();
           });
           card.append(policyLabel,turnSettings,preview,settings,actions,loading,allocation);recommendResults.append(card);
