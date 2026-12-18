@@ -496,6 +496,35 @@
       gap: .15rem .7rem; color: var(--muted); font-size: .75rem;
     }
     .speed-order-buff { white-space: nowrap; }
+    .speed-turn-settings { margin: .8rem 0; padding: .65rem; border: 1px solid var(--line); border-radius: .65rem; min-width: 0; }
+    .speed-turn-settings legend { padding: 0 .35rem; font-weight: 700; }
+    .speed-turn-settings > label { display: grid; gap: .25rem; }
+    .speed-turn-settings select { width: 100%; min-width: 0; }
+    .speed-turn-inputs { display: grid; gap: .35rem; margin-top: .55rem; }
+    .speed-turn-inputs[hidden], .speed-loading[hidden] { display: none; }
+    .speed-turn-inputs label { display: grid; grid-template-columns: 1.5rem minmax(0,1fr); align-items: center; gap: .4rem; }
+    .speed-turn-plan { line-height: 1.65; overflow-wrap: anywhere; }
+    .speed-turn-reason { flex-basis: 100%; }
+    .speed-turn-warning { border-inline-start: .2rem solid var(--accent); padding-inline-start: .6rem; }
+    .speed-loading { display: flex; align-items: center; gap: .75rem; padding: .65rem 0; }
+    .speed-loading-icon {
+      flex: 0 0 2.25rem; position: relative; display: grid; place-items: center;
+      width: 2.25rem; height: 2.25rem;
+    }
+    .speed-loading-icon::before {
+      content: ""; position: absolute; inset: 0; border: .15rem solid var(--line);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: speed-loading-spin .8s linear infinite;
+    }
+    .speed-loading-icon img {
+      width: 1.7rem; height: 1.7rem; border-radius: 50%; object-fit: contain;
+      animation: speed-loading-hop .8s ease-in-out infinite alternate;
+    }
+    @keyframes speed-loading-spin { to { transform: rotate(360deg); } }
+    @keyframes speed-loading-hop { to { transform: translateY(-.2rem); } }
+    @media (prefers-reduced-motion: reduce) {
+      .speed-loading-icon::before, .speed-loading-icon img { animation: none; }
+    }
     .character-card:has(input:disabled) { opacity: .45; }
     .rune-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
     .rune-item { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.83rem; }
@@ -1669,6 +1698,8 @@ window.MementoBattleSpeed = (() => {
     if(n<1||n>5||new Set(characters.map(c=>c.id)).size!==n||new Set(characters.map(c=>c.position)).size!==n)throw Error('キャラと配置を確認してください。');
     if(characters.some(c=>!Number.isInteger(Number(c.base))||c.base<1||c.base>1000000||!Number.isInteger(Number(c.position))||c.position<1||c.position>n))throw Error('速度と配置を確認してください。');
     if(!['average','fastest','slowest'].includes(goal))throw Error('配分方針を選択してください。');
+    const turnOrder=args.turnOrder??[];
+    if(turnOrder.length&&(turnOrder.length!==n||new Set(turnOrder).size!==n||turnOrder.some(i=>!Number.isInteger(i)||i<0||i>=n)))throw Error('行動順を確認してください。');
     const dynamic=rule=>rule.target?.type==='lowest_speed'||rule.target?.type==='highest_speed'||JSON.stringify(rule.trigger||{}).includes('speed_extreme_color');
     const activeDynamic=rules.filter(r=>dynamic(r)&&characters.some(c=>String(c.id)===String(r.characterId)&&c.enabled!==false&&(String(r.characterId)!=='178'||['UR','LR'].includes(c.weapon||'UR'))));
     const empty=Array.from({length:n},()=>[]),stat=evaluate({characters,allocations:empty,rules:rules.filter(r=>!dynamic(r)),effects});
@@ -1683,7 +1714,7 @@ window.MementoBattleSpeed = (() => {
         average:state.speeds.reduce((s,x)=>s+x,0)/n,fastest:Math.max(...state.speeds),slowest:Math.min(...state.speeds),optimal:proof,checked,
         usage:inventory.map(r=>({level:r.level,owned:r.count,used:usage.get(r.level)||0,remaining:r.count-(usage.get(r.level)||0)})),elapsed:Date.now()-started};
     }
-    if(!activeDynamic.length){
+    if(!activeDynamic.length&&!turnOrder.length){
       const result=fixedOptimize({...args,characters:characters.map((c,i)=>({...c,buff:stat.percents[i]}))});checked=1;
       return finalize(result,result.optimal);
     }
@@ -1691,12 +1722,29 @@ window.MementoBattleSpeed = (() => {
     for(const r of inventory){if(!Number.isInteger(r.level)||r.level<1||r.level>15||!Number.isSafeInteger(r.count)||r.count<0)throw Error('ルーンの個数を確認してください。');stocks[r.level]=Math.min(r.count,3*n);}
     const maxUsed=Math.min(stocks.slice(1).reduce((s,x)=>s+x,0),3*n);
     let best=null,bestScore=-Infinity,bestUsed=-1,globalUpper=-Infinity,complete=false;
+    let bestMatches=-1,bestShortfall=Infinity;
+    const pairs=turnOrder.slice(1).map((i,k)=>[turnOrder[k],i]);
+    function orderFit(speeds){
+      let matches=0,shortfall=0;
+      for(const [first,second] of pairs){
+        const gap=speeds[first]-speeds[second];
+        if(gap>0)matches++;
+        else shortfall-=gap;
+      }
+      return {matches,shortfall};
+    }
     const metric=speeds=>goal==='average'?speeds.reduce((s,x)=>s+x,0)/n:goal==='fastest'?Math.max(...speeds):Math.min(...speeds);
     function consider(allocations){
       checked++;
       const state=evaluate({characters,allocations,rules,effects});if(!state.valid)return;
       const value=metric(state.speeds),used=allocations.reduce((s,a)=>s+a.length,0);
-      if(value>bestScore+1e-8||(Math.abs(value-bestScore)<1e-8&&used>bestUsed)){bestScore=value;bestUsed=used;best={allocations:allocations.map(a=>[...a])};}
+      const {matches,shortfall}=orderFit(state.speeds);
+      const sameFit=matches===bestMatches&&Math.abs(shortfall-bestShortfall)<1e-8;
+      const betterMetric=value>bestScore+1e-8||(Math.abs(value-bestScore)<1e-8&&used>bestUsed);
+      if(matches>bestMatches||(matches===bestMatches&&shortfall<bestShortfall-1e-8)||(sameFit&&betterMetric)){
+        bestMatches=matches;bestShortfall=shortfall;bestScore=value;bestUsed=used;
+        best={allocations:allocations.map(a=>[...a])};
+      }
     }
     const optimistic=[...stat.percents], scenarios=[stat.percents];
     for(const r of activeDynamic){
@@ -1712,7 +1760,7 @@ window.MementoBattleSpeed = (() => {
     }
     // Improve seeds using moves, swaps and unused lower levels; important when the slowest target changes.
     if(best)for(let round=0;round<5&&Date.now()-started<budget/2;round++){
-      const old=bestScore,baseAllocation=best.allocations.map(a=>[...a,...Array(3-a.length).fill(0)]);
+      const previousBest=best,baseAllocation=best.allocations.map(a=>[...a,...Array(3-a.length).fill(0)]);
       for(let i=0;i<n;i++)for(let slot=0;slot<3;slot++){
         for(let j=i+1;j<n;j++)for(let other=0;other<3;other++){
           const a=baseAllocation.map(x=>[...x]);[a[i][slot],a[j][other]]=[a[j][other],a[i][slot]];consider(a.map(x=>x.filter(Boolean)));
@@ -1720,28 +1768,45 @@ window.MementoBattleSpeed = (() => {
         const used=Array(16).fill(0);for(const a of baseAllocation)for(const l of a)if(l)used[l]++;
         for(let level=0;level<=15;level++)if(level===0||used[level]<stocks[level]){const a=baseAllocation.map(x=>[...x]);a[i][slot]=level;consider(a.map(x=>x.filter(Boolean)));}
       }
-      if(bestScore<=old+1e-8)break;
+      if(best===previousBest)break;
     }
     const combos=[];
     for(let a=0;a<=15;a++)for(let b=a;b<=15;b++)for(let c=b;c<=15;c++){
       const counts=Array(16).fill(0);counts[a]++;counts[b]++;counts[c]++;
       if(counts.every((count,l)=>count<=stocks[l])){const levels=[c,b,a].filter(Boolean);combos.push({levels,counts,delta:levels.reduce((s,l)=>s+Number(effects[l]),0)});}
     }
-    const order=characters.map((_,i)=>i).sort((a,b)=>goal==='slowest'?Number(characters[a].base)-Number(characters[b].base):optimistic[b]-optimistic[a]||Number(characters[b].base)-Number(characters[a].base));
+    const order=turnOrder.length?turnOrder:characters.map((_,i)=>i).sort((a,b)=>goal==='slowest'?Number(characters[a].base)-Number(characters[b].base):optimistic[b]-optimistic[a]||Number(characters[b].base)-Number(characters[a].base));
+    const lowerFactors=stat.percents.map(p=>(1000+Math.round(p*10))/1000);
+    const upperFactors=optimistic.map(p=>(1000+Math.round(p*10))/1000);
     const available=[...stocks],chosen=Array(n).fill(null);let nodes=0;
     const allocationUpper=()=>{
       const top=[];for(let l=15;l>0&&top.length<3;l--)for(let k=0;k<available[l]&&top.length<3;k++)top.push(Number(effects[l]));
       const boost=top.reduce((s,x)=>s+x,0);
-      return metric(characters.map((c,i)=>(Number(c.base)+(chosen[i]?chosen[i].delta:boost))*(1000+Math.round(optimistic[i]*10))/1000));
+      const high=characters.map((c,i)=>(Number(c.base)+(chosen[i]?chosen[i].delta:boost))*upperFactors[i]);
+      const low=characters.map((c,i)=>(Number(c.base)+(chosen[i]?.delta??0))*lowerFactors[i]);
+      return {high,low};
     };
-    const proofReached=()=>best&&bestScore>=globalUpper-1e-7&&bestUsed===maxUsed;
+    const proofReached=()=>best&&bestMatches===pairs.length&&bestScore>=globalUpper-1e-7&&bestUsed===maxUsed;
     function search(depth){
       if((++nodes&127)===0&&Date.now()-started>budget)throw Error('timeout');
       if(proofReached())return;
       if(depth===n){consider(chosen.map(c=>c.levels));return;}
-      if(best&&Math.min(globalUpper,allocationUpper())<bestScore-1e-8)return;
+      if(best){
+        const {high,low}=allocationUpper();
+        const possible=pairs.filter(([first,second])=>high[first]+1e-8>=low[second]).length;
+        if(possible<bestMatches)return;
+        if(bestMatches===pairs.length&&Math.min(globalUpper,metric(high))<bestScore-1e-8)return;
+      }
       const i=order[depth];
       const sorted=[...combos].sort((a,b)=>{
+        if(turnOrder.length){
+          const before=order[depth-1],after=order.slice(depth+1);
+          const ceiling=before===undefined?Infinity:(Number(characters[before].base)+chosen[before].delta)*upperFactors[before];
+          const floor=after.reduce((top,index)=>Math.max(top,Number(characters[index].base)*lowerFactors[index]),0);
+          const penalty=combo=>Math.max(0, floor-(Number(characters[i].base)+combo.delta)*upperFactors[i])
+            +Math.max(0,(Number(characters[i].base)+combo.delta)*lowerFactors[i]-ceiling);
+          return penalty(a)-penalty(b)||(depth===0?b.delta-a.delta:a.delta-b.delta)||b.levels.length-a.levels.length;
+        }
         if(goal==='slowest'){const target=best?Math.max(0,(bestScore+0.001)/(1+optimistic[i]/100)-Number(characters[i].base)):0;return Math.abs(a.delta-target)-Math.abs(b.delta-target)||b.levels.length-a.levels.length;}
         return b.delta-a.delta;
       });
@@ -1752,7 +1817,7 @@ window.MementoBattleSpeed = (() => {
     }
     try{if(Date.now()-started>budget)throw Error('timeout');search(0);complete=true;}catch(error){if(error.message!=='timeout')throw error;}
     if(!best)throw Error('最遅キャラが同速になるなど、バフ対象を確定できる配分が見つかりませんでした。武器条件や編成を見直してください。');
-    return finalize({...best,upperBound:globalUpper},complete||proofReached());
+    return finalize({...best,upperBound:globalUpper,orderMatched:bestMatches===pairs.length,searchComplete:complete},complete||proofReached());
   }
   return {evaluate,optimize};
 })();
@@ -2320,6 +2385,22 @@ window.MementoBattleSpeed = (() => {
         if(detailed.length)targets.push({label:'詳しく指定した相手のキャラ',characters:detailed});
         return targets;
       }
+      // Curated from the first usable active skills in the Japanese game data
+      // (ScobraCK/MementoMori-data, 79b4156a70da94494591a277e9362111b4c7659a).
+      // IDs refer to the site's character catalog. Opening passives and self-only buffs are excluded.
+      const openingRoles=[
+        {ids:[153,195,206,140,209,810,801],priority:0,enemySetup:true,reason:'敵の妨害やバフ解除を先に狙う'},
+        {ids:[102,138,188,212,220,223,167,187,200,203,222,161,177,201,158,205],priority:1,enemySetup:true,reason:'先に敵を弱体化し、後続の攻撃を通しやすくする'},
+        {ids:[112,119,135,137,156,175,179,190,196,202,215,165,171,150],priority:1,reason:'主力が動く前に味方の攻撃を支援する'},
+        {ids:[123,139,146,166,194,219],priority:2,reason:'味方が攻撃を受ける前に防御や耐性を支援する'},
+        {ids:[149,174,176,192,204,136,169,213,126,133,903],priority:2,enemySetup:true,reason:'先に敵の攻撃や強化を妨害する'},
+        {ids:[101,145,159,178,120,127,121,122,134,812],priority:3,reason:'条件や確率に応じて敵の行動を妨害できる'},
+        {ids:[105,124,141,148],priority:3,reason:'敵の状態や攻撃結果に応じて、バフ解除や弱体化を狙える'},
+        {ids:[186],priority:5,reason:'先行役の弱体効果を受けた敵に対して火力が上がる',needsDebuff:true},
+        {ids:[157,216,904],priority:5,reason:'回復を活かすため、攻撃や先行支援の後を目安にする'}
+      ];
+      const openingRoleById=new Map(openingRoles.flatMap(role=>role.ids.map(id=>[String(id),role])));
+
       function renderRecommendations() {
         const engine=window.MementoRecommend;
         const mode=recommendMode.value, tier=recommendTier.value;
@@ -2410,14 +2491,63 @@ window.MementoBattleSpeed = (() => {
             }catch(error){preview.textContent=error.message;}
           }
           previewBuffs();
+          const turnSettings=element('fieldset',undefined,'speed-turn-settings');
+          turnSettings.append(element('legend','第1ターンの行動順'));
+          const turnModeLabel=element('label','順番の決め方');
+          const turnMode=element('select');
+          for(const [value,label] of [['recommended','おすすめ順（自動）'],['custom','自分で指定']]){
+            const option=element('option',label);option.value=value;turnMode.append(option);
+          }
+          turnModeLabel.append(turnMode);
+          const turnInputs=element('div',undefined,'speed-turn-inputs');
+          const turnSelects=party.characters.map((name,rank)=>{
+            const label=element('label');
+            const select=element('select');
+            select.setAttribute('aria-label',`行動順 ${rank+1}番目`);
+            for(const [i,character] of party.characters.entries()){
+              const option=element('option',character);option.value=String(i);select.append(option);
+            }
+            label.append(element('span',String(rank+1)),select);turnInputs.append(label);
+            return select;
+          });
+          const turnPlan=element('p',undefined,'help speed-turn-plan');
+          turnSettings.append(turnModeLabel,turnInputs,turnPlan);
+          const roles=settingsRows.map(({unit})=>openingRoleById.get(String(unit.id)));
+          const hasDebuff=roles.some(role=>role?.enemySetup);
+          function recommendTurnOrder(){
+            const characters=getCharacters();
+            const state=window.MementoBattleSpeed.evaluate({characters,allocations:characters.map(()=>[]),rules:speedRules,effects:recommendationData.runeEffects.speed});
+            const priority=i=>roles[i]&&(!roles[i].needsDebuff||hasDebuff)?roles[i].priority:4;
+            return characters.map((_,i)=>i).sort((a,b)=>priority(a)-priority(b)||state.speeds[b]-state.speeds[a]||a-b);
+          }
+          function refreshTurnInputs(){
+            const automatic=turnMode.value==='recommended';
+            turnInputs.hidden=automatic;
+            if(automatic){
+              const recommended=recommendTurnOrder();
+              turnSelects.forEach((select,rank)=>{select.value=String(recommended[rank]);select.dataset.previous=select.value;});
+              turnPlan.textContent=recommended.map(i=>party.characters[i]).join(' → ');
+            }else turnPlan.textContent='同じキャラを選ぶと、元の位置のキャラと入れ替わります。';
+          }
+          refreshTurnInputs();
+          const loading=element('div',undefined,'speed-loading');
+          loading.hidden=true;loading.setAttribute('role','status');
+          const loadingIcon=element('span',undefined,'speed-loading-icon');
+          loadingIcon.setAttribute('aria-hidden','true');
+          const cordie=catalog.find(row=>row[1]==='コルディ'&&!row[2]);
+          if(cordie){
+            const image=element('img');image.alt='';image.referrerPolicy='no-referrer';
+            image.addEventListener('error',()=>image.remove());image.src=cordie[3];loadingIcon.append(image);
+          }
+          loading.append(loadingIcon,element('span','スピードルーンを計算中…'));
           const actions=element('div',undefined,'speed-actions');
           const calculate=element('button','この方針で計算','primary');calculate.type='button';
           const cancel=element('button','計算を中止','plain');cancel.type='button';cancel.hidden=true;actions.append(calculate,cancel);
           const allocation=element('div');allocation.setAttribute('aria-live','polite');
           allocation.append(element('p','アンケートで入力した手持ちスピルンを使います。所持数の再入力は不要です。','help'));
           let worker=null,generation=0;
-          function stop(){generation++;if(worker){worker.terminate();activeOptimizers.delete(worker);worker=null;}calculate.disabled=false;cancel.hidden=true;}
-          function finish(result,token){
+          function stop(){generation++;if(worker){worker.terminate();activeOptimizers.delete(worker);worker=null;}calculate.disabled=false;cancel.hidden=true;loading.hidden=true;allocation.removeAttribute('aria-busy');}
+          function finish(result,token,request){
             if(token!==generation||!card.isConnected)return;
             stop();allocation.replaceChildren();
             const summary=element('dl',undefined,'speed-summary');
@@ -2427,7 +2557,13 @@ window.MementoBattleSpeed = (() => {
               summary.append(metric);
             }
             allocation.append(summary);
-            allocation.append(element('p',result.optimal?'この入力条件での最大値を確認しました。':`探索時間内で見つかった最良案です。最大値の証明は未完了です（上限目安 ${formatter.format(result.upperBound)}）。`,'help'));
+            if(result.orderMatched)allocation.append(element('p',result.optimal?'目標の行動順を満たす配分の中で、選んだ速度指標の最大値を確認しました。':'目標の行動順を満たす配分です。探索時間内で見つかった最良案を表示しています。','help'));
+            else allocation.append(element('p',result.searchComplete?'手持ちと現在の条件では、目標の行動順をすべて満たせません。近い配分を表示しています。':'探索時間内では目標の行動順を満たす配分は見つかりませんでした。近い配分を表示しています。','help speed-turn-warning'));
+            const planned=element('div');
+            planned.append(element('strong',request.automatic?'おすすめ順':'指定した行動順'),
+              element('p',request.turnOrder.map(i=>party.characters[i]).join(' → '),'help speed-turn-plan'));
+            if(request.automatic)planned.append(element('p','先行したいバフ・デバフを優先し、同じ優先度のキャラはルーンなしの計算速度順に並べています。','help'));
+            allocation.append(planned);
             const orderHeading=element('div',undefined,'speed-order-heading');
             orderHeading.append(element('span','行動順の目安','speed-order-label'),element('span','計算速度','speed-order-label'));
             const orderList=element('ol',undefined,'speed-order');
@@ -2449,6 +2585,8 @@ window.MementoBattleSpeed = (() => {
               buff.append(element('span','自動バフ'),` +${result.percents[i]}%`);
               meta.append(runes,buff);
               if(tied)meta.append(element('span','同速'));
+              const role=roles[i];
+              if(request.automatic&&role&&(!role.needsDebuff||hasDebuff))meta.append(element('span',role.reason,'speed-turn-reason'));
               row.append(element('span',String(rank),'speed-order-rank'),element('strong',party.characters[i],'speed-order-name'),element('span',formatter.format(speed),'speed-order-value'),meta);
               orderList.append(row);
             });
@@ -2456,24 +2594,28 @@ window.MementoBattleSpeed = (() => {
             for(let i=0;i<party.characters.length;i++)detail.append(element('p',`${party.characters[i]}：バフ前 ${formatter.format(result.rawSpeeds[i])} ／ ${result.breakdown[i].map(b=>`${b.from}（${b.effect}）+${b.percent}%`).join('、')||'速度バフなし'}`,'help'));
             const stockTable=element('table',undefined,'recommend-table');const stockHead=element('tr');for(const title of ['Lv','所持','使用','残り'])stockHead.append(element('th',title));stockTable.append(stockHead);
             for(const r of result.usage){const row=element('tr');for(const value of [r.level,r.owned,r.used,r.remaining])row.append(element('td',formatter.format(value)));stockTable.append(row);}detail.append(stockTable);
-            allocation.append(orderHeading,orderList,detail,element('p','1人3枠・合成／分解なし。通常の速度増加率は加算し、計算途中の小数は保持します。表は計算速度が速い順です。専用武器・属性・配置・最遅対象は今回の編成から判定しています。','help'),element('p','第1ターンの行動順決定後に掛かる効果や敵側の速度デバフは含めません。速度乱数と希望行動順の成功率は計算対象外です。各パーティ候補は同じ在庫を使った別々の比較案です。','help'));
+            allocation.append(orderHeading,orderList,detail,element('p','1人3枠・合成／分解なし。通常の速度増加率は加算し、計算途中の小数は保持します。表は計算速度が速い順です。専用武器・属性・配置・最遅対象は今回の編成から判定しています。','help'),element('p','第1ターンの行動順決定後に掛かる効果や敵側の速度デバフは含めません。表示した順番は速度乱数を適用する前の目安です。実戦では行動順が前後することがあります。各パーティ候補は同じ在庫を使った別々の比較案です。','help'));
           }
           function fail(error,token){if(token!==generation||!card.isConnected)return;stop();allocation.replaceChildren(element('p',`計算できませんでした：${error.message||error}`,'help'));}
           calculate.addEventListener('click',()=>{
             stop();const args={characters:getCharacters(),inventory:runeInventory(),effects:recommendationData.runeEffects.speed,rules:speedRules,goal:policy.value};
             if(new Set(args.characters.map(c=>c.position)).size!==5){settings.open=true;allocation.replaceChildren(element('p','配置が重複しています。1〜5をそれぞれ1回ずつ指定してください。','help'));return;}
-            const token=++generation;calculate.disabled=true;cancel.hidden=false;allocation.replaceChildren(element('p','速度バフを反映しながら、手持ちスピルンの配分を計算しています…','help'));
+            const automatic=turnMode.value==='recommended';
+            args.turnOrder=automatic?recommendTurnOrder():turnSelects.map(select=>Number(select.value));
+            const request={turnOrder:args.turnOrder,automatic};
+            const token=++generation;calculate.disabled=true;cancel.hidden=false;loading.hidden=false;
+            allocation.replaceChildren();allocation.setAttribute('aria-busy','true');
             if(typeof Worker==='function'){
               try{
                 const source=`const fixedOptimize=${window.MementoSpeedOptimizer.optimize.toString()};const evaluate=${window.MementoBattleSpeed.evaluate.toString()};const optimize=${window.MementoBattleSpeed.optimize.toString()};self.onmessage=e=>{try{self.postMessage({result:optimize(e.data)})}catch(error){self.postMessage({error:error.message})}};`;
                 const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);activeOptimizers.add(worker);
-                worker.onmessage=event=>event.data.error?fail(Error(event.data.error),token):finish(event.data.result,token);
+                worker.onmessage=event=>event.data.error?fail(Error(event.data.error),token):finish(event.data.result,token,request);
                 worker.onerror=event=>fail(Error(event.message||'計算処理を開始できません。'),token);worker.postMessage(args);
               }catch(error){fail(error,token);}
-            }else setTimeout(()=>{if(token!==generation)return;try{finish(window.MementoBattleSpeed.optimize(args),token);}catch(error){fail(error,token);}},0);
+            }else setTimeout(()=>{if(token!==generation)return;try{finish(window.MementoBattleSpeed.optimize(args),token,request);}catch(error){fail(error,token);}},0);
           });
           cancel.addEventListener('click',()=>{stop();allocation.replaceChildren(element('p','計算を中止しました。','help'));});
-          function invalidate(){stop();previewBuffs();allocation.replaceChildren(element('p','条件を変更しました。「この方針で計算」を押してください。','help'));}
+          function invalidate(){stop();previewBuffs();refreshTurnInputs();allocation.replaceChildren(element('p','条件を変更しました。「この方針で計算」を押してください。','help'));}
           for(const row of settingsRows)row.position.dataset.previous=row.position.value;
           for(const row of settingsRows)row.position.addEventListener('change',()=>{
             const previous=row.position.dataset.previous;
@@ -2482,7 +2624,14 @@ window.MementoBattleSpeed = (() => {
             for(const x of settingsRows)x.position.dataset.previous=x.position.value;
           });
           policy.addEventListener('change',invalidate);inputs.addEventListener('change',invalidate);
-          card.append(policyLabel,preview,settings,actions,allocation);recommendResults.append(card);
+          turnMode.addEventListener('change',invalidate);
+          for(const select of turnSelects)select.addEventListener('change',()=>{
+            const other=turnSelects.find(item=>item!==select&&item.value===select.value);
+            if(other)other.value=select.dataset.previous;
+            for(const item of turnSelects)item.dataset.previous=item.value;
+            invalidate();
+          });
+          card.append(policyLabel,turnSettings,preview,settings,actions,loading,allocation);recommendResults.append(card);
 
 
         }
@@ -2951,6 +3100,6 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261218-speed-order"></script>
+  <script src="site-i18n.js?v=20261218-turn-order-planner"></script>
 </body>
 </html>
