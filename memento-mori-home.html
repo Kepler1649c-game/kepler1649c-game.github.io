@@ -635,6 +635,25 @@
     .language-controls small { flex-basis:100%; text-align:right; opacity:.75; font-size:.72rem; }
     @media(max-width:600px) { .language-controls { width:100%; justify-content:flex-start; } .language-controls small { text-align:left; } }
   </style>
+
+  <style>
+    .guide-panel { display: grid; gap: 1rem; }
+    .guide-panel > p, .guide-cutoff p { margin: 0; }
+    .guide-panel label { min-width: 0; }
+    .guide-panel :is(select, input:not([type="checkbox"])) { width: 100%; min-width: 0; }
+    .guide-fields { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; }
+    .guide-check { display: flex; align-items: center; gap: .5rem; }
+    .guide-table-scroll { overflow-x: auto; }
+    .guide-table { width: 100%; border-collapse: collapse; font-size: clamp(.81rem, 2.8vw, 1rem); }
+    .guide-table :is(th, td) { text-align: left; border-bottom: 1px solid var(--line, #645873); padding: .65rem .35rem; }
+    .guide-table td, .guide-days, #grand-power { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .guide-table small { display: block; margin-top: .15rem; opacity: .8; }
+    .guide-days, #grand-power { font-weight: 700; }
+    .guide-accent, #grand-power { color: #eed29a; }
+    #grand-power { display: block; font-size: clamp(1.45rem, 6vw, 2.4rem); }
+    .guide-cutoff { padding: .85rem; border: 1px solid var(--line, #645873); border-radius: .6rem; }
+    .guide-cutoff h2 { margin: .3rem 0; font-size: 1rem; }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -782,6 +801,8 @@
     <section id="guild" data-view="teams" data-title="ギルバト／グラバト" aria-labelledby="guild-title">
       <a class="back" href="#teams">← 編成診断</a>
       <h1 id="guild-title" tabindex="-1">ギルバト／グラバト</h1>
+      <p><a class="tile quick-tile" href="#grand-border"><strong>グラバト参加ボーダー</strong><small>ワールド別にグループの48位を確認</small></a></p>
+
       <p class="intro">所持キャラ・専用武器・シリーズ装備から、重複のない5人編成をまとめて考えます。</p>
       <div id="guild-planner" class="panel"></div>
       <ul class="list">
@@ -803,11 +824,11 @@
 
     <section id="gacha" data-view="gacha" data-title="ガチャ" aria-labelledby="gacha-title">
       <h1 id="gacha-title" tabindex="-1">ガチャ</h1>
+      <p><a class="tile quick-tile" href="#reruns"><strong>復刻待ち日数一覧</strong><small>前回から何日経ったかをキャラごとに確認</small></a></p>
       <div class="pending">
         <h2>ガチャデータは準備中</h2>
         <ul>
           <li>開催履歴・初登場一覧</li>
-          <li>復刻待ち日数</li>
           <li>必要ダイヤの目安</li>
         </ul>
       </div>
@@ -847,6 +868,47 @@
         <p>ゲーム内では各ターンの開始時点のスピードをもとに行動順が決まります。入力には、判定したい条件でルーンやバフを反映した値を使ってください。</p>
         <p>先行ラインは、スピードが97.5〜102.5%の範囲で変動するというユーザー検証にもとづく推定です。先に動かしたい側の下限が次のキャラの上限を上回る、最小の整数スピードを表示します。</p>
       </details>
+    </section>
+    <section id="reruns" data-view="gacha" data-title="復刻待ち日数一覧" aria-labelledby="reruns-title">
+      <a class="back-link" href="#gacha">← ガチャ</a>
+      <h1 id="reruns-title" tabindex="-1">復刻待ち日数一覧</h1>
+      <div class="panel guide-panel">
+        <div class="guide-fields">
+          <label>キャラ名<input type="search" id="rerun-search" placeholder="キャラ名・二つ名"></label>
+          <label>属性<select id="rerun-element"><option value="">すべて</option><option>藍</option><option>紅</option><option>翠</option><option>黄</option><option>天</option><option>冥</option><option>灯</option></select></label>
+          <label>次回ガチャの目安<select id="rerun-banner"><option value="">すべて</option><option value="destiny">PU・運命</option><option value="stars">星の導き</option></select></label>
+        </div>
+        <label class="guide-check"><input type="checkbox" id="rerun-regular"> 季節キャラを除く</label>
+        <p class="help" id="rerun-status" role="status"></p>
+        <div class="guide-table-scroll">
+          <table class="guide-table">
+            <thead><tr><th scope="col">キャラ</th><th scope="col">復刻待ち</th><th scope="col">前回終了日</th></tr></thead>
+            <tbody id="rerun-rows"></tbody>
+          </table>
+        </div>
+        <p class="help">表示は日本時間の日付基準。次回ガチャの分類は過去の開催回数からの目安です。</p>
+        <p class="help">データ出典 <a href="https://ichigogames.net/mementomori/history/">ichigo Games「ピックアップガチャ履歴」</a>・<a href="https://ichigogames.net/mementomori/pickup_que/">「復刻待ち日数一覧」</a></p>
+      </div>
+    </section>
+    <section id="grand-border" data-view="teams" data-title="グラバト参加ボーダー" aria-labelledby="grand-border-title">
+      <a class="back-link" href="#guild">← ギルバト／グラバト</a>
+      <h1 id="grand-border-title" tabindex="-1">グラバト参加ボーダー</h1>
+      <div class="panel guide-panel">
+        <form id="grand-search" class="guide-fields">
+          <label>ワールド番号<input type="number" min="1" max="999" step="1" placeholder="例 154" id="grand-world" required></label>
+          <button type="submit" class="primary">グループを探す</button>
+        </form>
+        <label>ワールドグループ<select id="grand-group" disabled><option value="">選択してください</option></select></label>
+        <p class="help" id="grand-date" role="status"></p>
+        <p class="help" id="grand-message" role="status"></p>
+        <div class="guide-cutoff" id="grand-result" hidden>
+          <p id="grand-worlds"></p>
+          <h2>48位の総戦闘力</h2>
+          <strong id="grand-power"></strong>
+        </div>
+        <p class="help">日本ワールドの集計値です。参加可否の目安として使い、実際のグループ分けはゲーム内で確認してください。</p>
+        <p class="help">データ出典・上位ギルド一覧 <a id="grand-source" href="https://ichigogames.net/mementomori/grand_battle_line/">ichigo Games「グランドバトル参加ボーダー」</a></p>
+      </div>
     </section>
   </main>
 
@@ -3267,5 +3329,6 @@ window.MementoGuild = (() => {
 
   </script>
   <script src="site-i18n.js?v=20261218-turn-order-planner"></script>
+  <script src="guide-tools.js?v=20261219" defer></script>
 </body>
 </html>
