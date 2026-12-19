@@ -119,7 +119,7 @@
       source.href = url.href;
       result.hidden = !group;
       if (!group) return;
-      message.textContent = group.power === undefined ? "出典リンクでこのグループの最新順位を確認できます。" : "";
+      message.textContent = group.power === undefined ? "このグループの最新データはまだ取得できていません。" : "";
       byId("grand-worlds").textContent = group.worlds.map(world => `W${world}`).join(" / ");
       byId("grand-power").textContent = group.power === undefined ? "集計データ未取得" : group.power === null
         ? "48位の記録なし" : numberFormat.format(group.power);
@@ -150,7 +150,7 @@
       else bindGrand(data.grand);
       loadedViews.add(hash);
     }).catch(() => {
-      status.textContent = "データを読み込めませんでした。下の出典リンクから最新情報を確認できます。";
+      status.textContent = "データを読み込めませんでした。ページを再読み込みしてください。";
     });
   }
   window.addEventListener("hashchange", loadView);
