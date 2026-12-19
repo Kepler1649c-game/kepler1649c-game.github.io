@@ -3,10 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>私のウェブサイト</title>
+  <title>メメントモリ攻略</title>
+  <link rel="canonical" href="https://kepler1649c-game.github.io/memento-mori-home.html">
+  <script>
+    const destination = new URL("./memento-mori-home.html", location.href);
+    destination.search = location.search;
+    if (!destination.searchParams.has("v")) destination.searchParams.set("v", "20261219-guide");
+    destination.hash = location.hash;
+    location.replace(destination.href);
+  </script>
 </head>
 <body>
-  <h1>ようこそ！</h1>
-  <p>私の最初のウェブサイトです。</p>
+  <p><a href="./memento-mori-home.html?v=20261219-guide">メメントモリ攻略を開く</a></p>
 </body>
 </html>
