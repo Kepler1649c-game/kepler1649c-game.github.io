@@ -647,6 +647,10 @@
     .guide-table { width: 100%; border-collapse: collapse; font-size: clamp(.81rem, 2.8vw, 1rem); }
     .guide-table :is(th, td) { text-align: left; border-bottom: 1px solid var(--line, #645873); padding: .65rem .35rem; }
     .guide-table td, .guide-days, #grand-power { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .guide-table th:nth-child(n+2) { white-space: nowrap; }
+    .rerun-unit { display: flex; align-items: center; gap: .45rem; }
+    .rerun-unit-text { min-width: 0; overflow-wrap: anywhere; }
+    .rerun-portrait { flex: none; width: clamp(2rem, 10vw, 3rem); height: clamp(2rem, 10vw, 3rem); object-fit: contain; border-radius: .35rem; }
     .guide-table small { display: block; margin-top: .15rem; opacity: .8; }
     .guide-days, #grand-power { font-weight: 700; }
     .guide-accent, #grand-power { color: #eed29a; }
@@ -884,7 +888,7 @@
         <p class="help" id="rerun-status" role="status"></p>
         <div class="guide-table-scroll">
           <table class="guide-table">
-            <thead><tr><th scope="col">キャラ</th><th scope="col">復刻待ち</th><th scope="col">前回終了日</th></tr></thead>
+            <thead><tr><th scope="col">キャラ</th><th scope="col">待ち日数</th><th scope="col">前回終了日</th></tr></thead>
             <tbody id="rerun-rows"></tbody>
           </table>
         </div>
@@ -3331,6 +3335,6 @@ window.MementoGuild = (() => {
 
   </script>
   <script src="site-i18n.js?v=20261218-turn-order-planner"></script>
-  <script src="guide-tools.js?v=20261219" defer></script>
+  <script src="guide-tools.js?v=20261219-portraits" defer></script>
 </body>
 </html>

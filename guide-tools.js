@@ -27,6 +27,10 @@
   function bindPickups(snapshot) {
     if (!snapshot?.units?.length) throw new Error("Missing pickups");
     const rows = byId("rerun-rows");
+    const norm = window.MementoRecommend.norm;
+    const portraits = new Map(window.MementoRoster.catalog.map(([element, name, title, url]) => [
+      element + norm(title ? `[${title}]${name}` : name), url,
+    ]));
     const filters = ["rerun-search", "rerun-element", "rerun-banner", "rerun-regular"].map(byId);
     function render() {
       const [search, element, banner, regular] = filters;
@@ -54,10 +58,30 @@
         const row = document.createElement("tr");
         const name = document.createElement("th");
         name.scope = "row";
-        name.textContent = unit.name;
+        const identity = document.createElement("span");
+        identity.className = "rerun-unit";
+        const portraitUrl = portraits.get(unit.element + norm(unit.name));
+        if (portraitUrl) {
+          const image = document.createElement("img");
+          image.className = "rerun-portrait";
+          image.alt = "";
+          image.width = 48;
+          image.height = 48;
+          image.loading = "lazy";
+          image.decoding = "async";
+          image.referrerPolicy = "no-referrer";
+          image.addEventListener("error", () => image.remove(), { once: true });
+          image.src = portraitUrl;
+          identity.append(image);
+        }
+        const label = document.createElement("span");
+        label.className = "rerun-unit-text";
+        label.textContent = unit.name;
         const details = document.createElement("small");
         details.textContent = [unit.element, unit.seasonal && "季節"].filter(Boolean).join(" · ");
-        name.append(details);
+        label.append(details);
+        identity.append(label);
+        name.append(identity);
         const days = document.createElement("td");
         days.textContent = unit.active ? "開催中" : unit.unknownEnd ? "終了日未確認" : unit.lastEnd ? `${unit.days}日` : "—";
         days.className = "guide-days";
