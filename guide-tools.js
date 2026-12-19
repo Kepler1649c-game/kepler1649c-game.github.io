@@ -25,33 +25,31 @@
   }
 
   function bindPickups(snapshot) {
-    if (!snapshot?.units?.length) throw new Error("Missing pickups");
+    if (snapshot?.origin !== "official" || !snapshot.units.length) throw new Error("Missing pickups");
     const rows = byId("rerun-rows");
     const norm = window.MementoRecommend.norm;
     const portraits = new Map(window.MementoRoster.catalog.map(([element, name, title, url]) => [
       element + norm(title ? `[${title}]${name}` : name), url,
     ]));
-    const filters = ["rerun-search", "rerun-element", "rerun-banner", "rerun-regular"].map(byId);
+    const filters = ["rerun-search", "rerun-element"].map(byId);
     function render() {
-      const [search, element, banner, regular] = filters;
-      const today = japanDate.format(new Date());
+      const [search, element] = filters;
+      const now = new Date();
+      const today = japanDate.format(now);
       const query = search.value.trim().normalize("NFKC").toLowerCase();
       const units = snapshot.units.flatMap(unit => {
-        const started = unit.events.filter(([start]) => start <= today);
+        const started = unit.events.filter(([start]) => start.slice(0, 10) <= today
+          && (start.length === 10 || Date.parse(start) <= now));
         if (!started.length) return [];
-        const active = started.some(([, end]) => end && end >= today);
-        const unknownEnd = started.some(([, end]) => !end);
-        const lastEnd = started.reduce((last, [, end]) => end && end < today && end > last ? end : last, "");
-        const days = lastEnd ? Math.floor((Date.parse(today) - Date.parse(lastEnd)) / day) : 0;
-        const appearances = unit.countThrough && unit.countThrough <= today
-          ? unit.appearances + started.filter(([start]) => start > unit.countThrough).length : started.length;
-        const group = appearances >= 3 ? "stars" : "destiny";
-        return [{ ...unit, active, unknownEnd, lastEnd, days, group }];
+        const active = started.some(([start, end]) => Date.parse(end) > now && start !== today);
+        const startsToday = !active && started.some(([start, end]) => start === today && Date.parse(end) > now);
+        const lastEnd = started.reduce((last, [, end]) => Date.parse(end) <= now && end > last ? end : last, "");
+        const endDate = lastEnd.slice(0, 10);
+        const days = endDate ? Math.floor((Date.parse(today) - Date.parse(endDate)) / day) : 0;
+        return [{ ...unit, active, startsToday, endDate, days }];
       }).filter(unit => (!element.value || unit.element === element.value)
-        && (!regular.checked || !unit.seasonal)
-        && (!banner.value || unit.group === banner.value)
         && unit.name.normalize("NFKC").toLowerCase().includes(query))
-        .sort((a, b) => Number(a.active) - Number(b.active) || b.days - a.days || a.name.localeCompare(b.name, "ja"));
+        .sort((a, b) => Number(a.active || a.startsToday) - Number(b.active || b.startsToday) || b.days - a.days || a.name.localeCompare(b.name, "ja"));
 
       const fragment = document.createDocumentFragment();
       for (const unit of units) {
@@ -78,22 +76,22 @@
         label.className = "rerun-unit-text";
         label.textContent = unit.name;
         const details = document.createElement("small");
-        details.textContent = [unit.element, unit.seasonal && "季節"].filter(Boolean).join(" · ");
+        details.textContent = unit.element;
         label.append(details);
         identity.append(label);
         name.append(identity);
         const days = document.createElement("td");
-        days.textContent = unit.active ? "開催中" : unit.unknownEnd ? "終了日未確認" : unit.lastEnd ? `${unit.days}日` : "—";
+        days.textContent = unit.active ? "開催中" : unit.startsToday ? "開始日" : unit.endDate ? `${unit.days}日` : "—";
         days.className = "guide-days";
-        if (!unit.active && !unit.unknownEnd && unit.days >= (unit.seasonal ? 340 : 180)) days.classList.add("guide-accent");
+        if (!unit.active && !unit.startsToday && unit.days >= 180) days.classList.add("guide-accent");
         const last = document.createElement("td");
-        last.textContent = unit.lastEnd || "—";
+        last.textContent = unit.endDate || "—";
         row.append(name, days, last);
         fragment.append(row);
       }
       rows.replaceChildren(fragment);
       byId("rerun-status").textContent = units.length
-        ? `${units.length}人 · 履歴更新 ${snapshot.date}`
+        ? `${units.length}人 · 公式告知で確認済み`
         : "条件に一致するキャラがいません。";
     }
     for (const filter of filters) filter.addEventListener("input", render);

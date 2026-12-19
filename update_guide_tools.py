@@ -11,9 +11,10 @@ import time
 
 from lxml import html
 
+from official_pickups import refresh_pickups
+
 BASE = "https://ichigogames.net/mementomori/"
 ROOT = Path(__file__).resolve().parent
-DATE_PATTERN = r"(?:[0-9]{4}/)?[0-9]{2}/[0-9]{2}"
 
 
 def fetch(path, **params):
@@ -23,59 +24,8 @@ def fetch(path, **params):
         return html.fromstring(response.read(7_000_000))
 
 
-def class_selector(name):
-    return 'contains(concat(" ", normalize-space(@class), " "), " ' + name + ' ")'
-
-
 def page_date(page):
     return date.fromisoformat(page.xpath('//time[@datetime]/@datetime')[0]).isoformat()
-
-
-def pickups(page, reference):
-    found = {}
-    for unit in reference.xpath('//*[@data-seasonal and @data-pickup-count]'):
-        path = unit.xpath('.//a[@data-skill-url]/@href')[0]
-        label = unit.xpath('.//span[' + class_selector("pickup-character-label") + ']/@title')[0]
-        date_label = unit.xpath('.//span[' + class_selector("pickup-date-range") + ']/@aria-label')[0]
-        start, end = (date.fromisoformat(x.replace("/", "-")).isoformat()
-                      for x in re.findall(r"[0-9]{4}/[0-9]{2}/[0-9]{2}", date_label))
-        found[path] = {
-            "name": label,
-            "element": unit.get("data-character-attribute"),
-            "seasonal": unit.get("data-seasonal") == "true",
-            "appearances": int(unit.get("data-pickup-count")),
-            "countThrough": start,
-            "events": [[start, end, ""]],
-        }
-    for row in page.xpath('//tr[@data-start-date and @data-history-type]'):
-        start = date.fromisoformat(row.get("data-start-date")[:10])
-        date_cell = row.xpath('td[@data-column="date"]')[0]
-        dates = re.findall(DATE_PATTERN, date_cell.text_content())
-        end = None
-        if len(dates) == 2:
-            parts = [int(value) for value in dates[-1].split("/")]
-            if len(parts) == 2:
-                month, day = parts
-                parts = [start.year + (month < start.month), month, day]
-            end = date(*parts)
-            if end < start:
-                raise ValueError(f"Invalid pickup range {start}–{end}")
-        for unit in row.xpath('.//*[@data-character-attribute]'):
-            path = unit.xpath('.//a[@data-skill-url]/@href')[0]
-            label = unit.xpath('.//span[' + class_selector("history-character-label") + ']/@title')[0]
-            record = found.setdefault(path, {
-                "name": label,
-                "element": unit.get("data-character-attribute"),
-                "seasonal": False,
-                "events": [],
-            })
-            events = record["events"]
-            if events[0][2] == "" and events[0][0] == start.isoformat():
-                events.pop(0)
-            events.append([start.isoformat(), end.isoformat() if end else None, row.get("data-history-type")])
-    if len(found) < 90:
-        raise ValueError("Pickup history is incomplete")
-    return {"date": page_date(page), "units": list(found.values())}
 
 
 def group_rows(page):
@@ -139,9 +89,7 @@ def main():
     current = json.loads(path.read_text()) if path.exists() else {}
     errors = []
     try:
-        pickup = pickups(fetch("history/"), fetch("pickup_que/"))
-        if pickup["date"] >= current.get("pickup", {}).get("date", ""):
-            current["pickup"] = pickup
+        current["pickup"] = refresh_pickups(current.get("pickup", {}))
     except (OSError, IndexError, ValueError) as error:
         errors.append(f"Pickup refresh failed: {error}")
     try:

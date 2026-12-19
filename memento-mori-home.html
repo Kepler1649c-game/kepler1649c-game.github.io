@@ -882,17 +882,15 @@
         <div class="guide-fields">
           <label>キャラ名<input type="search" id="rerun-search" placeholder="キャラ名・二つ名"></label>
           <label>属性<select id="rerun-element"><option value="">すべて</option><option>藍</option><option>紅</option><option>翠</option><option>黄</option><option>天</option><option>冥</option><option>灯</option></select></label>
-          <label>次回ガチャの目安<select id="rerun-banner"><option value="">すべて</option><option value="destiny">PU・運命</option><option value="stars">星の導き</option></select></label>
         </div>
-        <label class="guide-check"><input type="checkbox" id="rerun-regular"> 季節キャラを除く</label>
         <p class="help" id="rerun-status" role="status"></p>
         <div class="guide-table-scroll">
           <table class="guide-table">
-            <thead><tr><th scope="col">キャラ</th><th scope="col">待ち日数</th><th scope="col">前回終了日</th></tr></thead>
+            <thead><tr><th scope="col">キャラ</th><th scope="col">待ち日数</th><th scope="col">確認済み終了日</th></tr></thead>
             <tbody id="rerun-rows"></tbody>
           </table>
         </div>
-        <p class="help">表示は日本時間の日付基準。次回ガチャの分類は過去の開催回数からの目安です。</p>
+        <p class="help">公式告知で確認できた開催履歴を掲載しています。告知を確認できていない復刻は集計に含まれません。日数は日本時間の日付基準です。</p>
       </div>
     </section>
     <section id="grand-border" data-view="teams" data-title="グラバト参加ボーダー" aria-labelledby="grand-border-title">
@@ -920,10 +918,7 @@
       <div class="panel">
         <h2>データ・参考資料</h2>
         <h3>復刻待ち日数一覧</h3>
-        <ul>
-          <li><a href="https://ichigogames.net/mementomori/history/">ichigo Games「ピックアップガチャ履歴」</a></li>
-          <li><a href="https://ichigogames.net/mementomori/pickup_que/">ichigo Games「復刻待ち日数一覧」</a></li>
-        </ul>
+        <p>公開された公式告知の開催期間を記録し、日本時間で日数を計算しています。</p>
         <h3>グラバト参加ボーダー</h3>
         <ul>
           <li><a id="grand-source" href="https://ichigogames.net/mementomori/grand_battle_line/">ichigo Games「グランドバトル参加ボーダー」</a></li>
@@ -3379,6 +3374,6 @@ window.MementoGuild = (() => {
 
   </script>
   <script src="site-i18n.js?v=20261218-turn-order-planner"></script>
-  <script src="guide-tools.js?v=20261219-references" defer></script>
+  <script src="guide-tools.js?v=20261219-official" defer></script>
 </body>
 </html>
