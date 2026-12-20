@@ -74,9 +74,15 @@ jobs:
           git commit -m "Refresh anonymous ranking parties"
           git pull --rebase
           git push
+      - name: Version the guide tools script in the Pages artifact
+        id: version-guide
+        if: ${{ !cancelled() && (inputs.operation == 'publish' || (steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *'))) }}
+        run: |
+          version=$(git hash-object guide-tools.js)
+          sed -i -E "s|guide-tools[.]js[?]v=[^\"]+|guide-tools.js?v=${version}|g" memento-mori-home.html
       - name: Upload latest site
         id: upload
-        if: ${{ !cancelled() && (inputs.operation == 'publish' || (steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *'))) }}
+        if: ${{ !cancelled() && steps.version-guide.outcome == 'success' && (inputs.operation == 'publish' || (steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *'))) }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
