@@ -100,7 +100,7 @@
   }
 
   async function loadGrand() {
-    const response = await fetch(grandFeed, { signal: AbortSignal.timeout(15000) });
+    const response = await fetch(grandFeed, { cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error("Grand Battle data unavailable");
     const snapshot = await response.json();
     if (snapshot.status !== "success" || !Number.isFinite(Date.parse(snapshot.retrievedAt)) ||
@@ -111,6 +111,101 @@
       throw new Error("Invalid Grand Battle data");
     }
     return snapshot;
+  }
+
+  function createGuildRanking(result) {
+    const section = document.createElement("section");
+    section.hidden = true;
+    section.setAttribute("aria-labelledby", "grand-ranking-title");
+    section.style.marginBlock = "1.25rem";
+    section.innerHTML = `
+      <h2 id="grand-ranking-title">ギルドランキング</h2>
+      <p class="help" role="status"></p>
+      <table style="width:100%;border-collapse:collapse;font-size:0.875rem" hidden>
+        <thead><tr style="border-bottom:1px solid var(--line)">
+          <th scope="col" style="text-align:left">順位</th>
+          <th scope="col" style="text-align:left">ギルド</th>
+          <th scope="col" style="text-align:right">総戦闘力</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>`;
+    result.after(section);
+    const status = section.querySelector("[role=status]");
+    const table = section.querySelector("table");
+    const body = section.querySelector("tbody");
+    let requestNumber = 0;
+
+    return async (group, retrievedAt) => {
+      const request = ++requestNumber;
+      section.hidden = !group;
+      table.hidden = true;
+      body.replaceChildren();
+      if (!group) return;
+      status.textContent = "ギルドランキングを読み込み中…";
+      try {
+        const url = new URL(grandFeed);
+        url.searchParams.set("group", group.worldIds.join(","));
+        const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw new Error("Ranking unavailable");
+        const ranking = await response.json();
+        if (request !== requestNumber) return;
+        if (ranking.status === "unavailable") {
+          status.textContent = "次回集計後にギルドランキングを表示します。";
+          return;
+        }
+        if (ranking.retrievedAt !== retrievedAt) {
+          status.textContent = "別の集計結果が返りました。ページを再読み込みしてください。";
+          return;
+        }
+        if (ranking.status !== "success" || ranking.group !== group.worldIds.join(",") ||
+            !Array.isArray(ranking.guilds) || ranking.guilds.length !== group.guildCount ||
+            (ranking.guilds[47]?.[1] ?? null) !== group.cutoffBattlePower) {
+          throw new Error("Invalid ranking");
+        }
+        const rows = document.createDocumentFragment();
+        ranking.guilds.forEach(([name, power, world, members, level, id, comment], index) => {
+          const row = document.createElement("tr");
+          row.style.borderBottom = "1px solid var(--line)";
+          const rank = document.createElement("td");
+          rank.textContent = String(index + 1);
+          rank.style.paddingInlineEnd = "0.5em";
+          const guild = document.createElement("th");
+          guild.scope = "row";
+          guild.style.cssText = "text-align:left;padding:0.55em 0.45em 0.55em 0;overflow-wrap:anywhere";
+          guild.textContent = name || "名称なし";
+          const meta = document.createElement("small");
+          meta.style.cssText = "display:block;color:var(--muted);font-weight:normal";
+          meta.textContent = [world !== null && "W" + world, members !== null && members + "人",
+            level !== null && "Lv." + level].filter(Boolean).join(" · ");
+          guild.append(meta);
+          if (comment || id) {
+            const details = document.createElement("details");
+            details.style.fontWeight = "normal";
+            const summary = document.createElement("summary");
+            summary.textContent = "詳細";
+            const content = document.createElement("p");
+            content.style.whiteSpace = "pre-wrap";
+            content.textContent = [id && "ID " + id, comment].filter(Boolean).join("\n");
+            details.append(summary, content);
+            guild.append(details);
+          }
+          const battlePower = document.createElement("td");
+          battlePower.style.cssText = "text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums";
+          battlePower.textContent = numberFormat.format(power);
+          if (index === 47) {
+            row.style.background = "var(--amber-bg)";
+            rank.setAttribute("aria-label", "48位・参加ボーダー");
+          }
+          row.append(rank, guild, battlePower);
+          rows.append(row);
+        });
+        body.replaceChildren(rows);
+        table.hidden = !ranking.guilds.length;
+        status.textContent = ranking.guilds.length ? ranking.guilds.length + "ギルド" : "ランキングに掲載されたギルドはありません。";
+      } catch {
+        if (request === requestNumber) status.textContent = "ランキングを読み込めませんでした。グループを選び直すか、ページを再読み込みしてください。";
+      }
+    };
   }
 
   function bindGrand(snapshot) {
@@ -137,10 +232,12 @@
       note.textContent = "参加可否の目安です。実際のグループ分けはゲーム内で確認してください。";
     }
     byId("grand-source")?.remove();
+    const showRanking = createGuildRanking(result);
 
     function render() {
       const group = groups.get(select.value);
       result.hidden = !group;
+      showRanking(group, snapshot.retrievedAt);
       message.textContent = "";
       if (!group) return;
       byId("grand-worlds").textContent = groupName(group);
