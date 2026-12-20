@@ -173,11 +173,18 @@
           const guild = document.createElement("th");
           guild.scope = "row";
           guild.style.cssText = "text-align:left;padding:0.55em 0.45em 0.55em 0;overflow-wrap:anywhere";
-          guild.textContent = name || "名称なし";
+          const guildName = document.createElement("span");
+          guildName.textContent = name || "名称なし";
+          if (name) guildName.dataset.noTranslate = "";
+          guild.append(guildName);
           const meta = document.createElement("small");
           meta.style.cssText = "display:block;color:var(--muted);font-weight:normal";
-          meta.textContent = [world !== null && "W" + world, members !== null && members + "人",
-            level !== null && "Lv." + level].filter(Boolean).join(" · ");
+          const fields = [world !== null && "W" + world, members !== null && members + "人",
+            level !== null && "Lv." + level].filter(Boolean);
+          fields.forEach((field, index) => {
+            if (index) meta.append(" · ");
+            meta.append(field);
+          });
           guild.append(meta);
           if (comment || id) {
             const details = document.createElement("details");
@@ -186,6 +193,7 @@
             summary.textContent = "詳細";
             const content = document.createElement("p");
             content.style.whiteSpace = "pre-wrap";
+            content.dataset.noTranslate = "";
             content.textContent = [id && "ID " + id, comment].filter(Boolean).join("\n");
             details.append(summary, content);
             guild.append(details);
@@ -265,7 +273,10 @@
       const match = [...groups].find(([, group]) => group.worldIds.includes(worldId));
       select.value = match?.[0] || "";
       render();
-      if (!match) message.textContent = region.selectedOptions[0].text + "の W" + world + " はこの集計に含まれていません。";
+      if (!match) {
+        const regionName = regions.find(([base]) => base === Number(region.value))[1];
+        message.textContent = regionName + "の W" + world + " はこの集計に含まれていません。";
+      }
     });
     region.addEventListener("change", selectRegion);
     select.addEventListener("change", render);
