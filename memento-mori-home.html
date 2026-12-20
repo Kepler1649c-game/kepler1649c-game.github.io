@@ -634,6 +634,62 @@
     .language-controls select { font:inherit; font-size:.85rem; max-width:100%; padding:6px 8px; border:1px solid var(--line,#ccc); border-radius:6px; background:var(--surface,#2b2636); color:var(--text,#222); }
     .language-controls small { flex-basis:100%; text-align:right; opacity:.75; font-size:.72rem; }
     @media(max-width:600px) { .language-controls { width:100%; justify-content:flex-start; } .language-controls small { text-align:left; } }
+
+/* Keep the draw controls and the latest rewards in the same workspace. */
+body[data-page="gacha"] .site-header .wrap { min-height:2.75rem; gap:.25rem .5rem; }
+body[data-page="gacha"] .language-controls label,
+body[data-page="gacha"] .language-controls small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+body[data-page="gacha"] .site-header .brand { font-size:.86rem; }
+body[data-page="gacha"] .language-controls select { padding:3px 5px; font-size:.78rem; }
+body[data-page="gacha"] main { width:min(calc(100% - 1rem),61rem); padding-block:.45rem calc(var(--nav-height) + var(--safe-bottom) + .5rem); min-height:0; }
+body[data-page="gacha"] .site-footer { display:none; }
+body[data-page="gacha"] { --nav-height:2.8rem; }
+.invoke-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .7rem; margin-bottom:.4rem; }
+#gacha-title { font-size:clamp(1.15rem,4.8vw,1.6rem); }
+#invoke-sim { margin-top:0; padding:.45rem; gap:.4rem; font-size:.84rem; line-height:1.25; }
+.invoke-overview { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .55rem; }
+#invoke-total-title { font-size:.8rem; }
+.invoke-totals { display:flex; flex-wrap:wrap; gap:.2rem .65rem; margin:0; }
+.invoke-totals > div { display:flex; align-items:baseline; gap:.3rem; padding:0; border:0; }
+.invoke-totals dt { font-size:.72rem; }
+.invoke-totals dd { font-size:1rem; }
+.invoke-play { display:grid; gap:.4rem; align-items:start; }
+.invoke-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.32rem .4rem; padding:.4rem; }
+.invoke-stage > :is(label,div,p) { margin:0; }
+.invoke-stage > label:first-child, #invoke-target-fields, .invoke-actions { grid-column:1/-1; }
+#invoke-target-fields { grid-template-columns:minmax(0,1fr) auto; gap:.3rem; align-items:end; }
+#invoke-feature { min-height:0; padding:0; background:none; }
+#invoke-feature::before, #invoke-feature:empty { display:none; }
+#invoke-feature img { width:2.05rem; height:2.05rem; border-radius:.3rem; }
+#invoke-sim .invoke-stage :is(input,select) { display:block; margin-top:.14rem; padding:.21rem .28rem; font-size:max(16px,1em); min-height:1.85rem; }
+#invoke-sim button { min-height:2rem; padding:.3rem .45rem; font-size:.82rem; line-height:1.13; }
+.invoke-stage .invoke-note { font-size:.71rem; }
+#invoke-status { margin:.18rem 0 .25rem; font-size:.74rem; }
+#invoke-result-title { font-size:.89rem; }
+#invoke-results { grid-template-columns:repeat(5,minmax(0,1fr)); gap:.22rem; margin:.24rem 0; }
+.invoke-card { position:relative; padding:.19rem .1rem; gap:.11rem; font-size:.68rem; line-height:1.15; }
+.invoke-card > :is(.invoke-item-icon,img) { width:min(100%,clamp(1.4rem,6svh,2.55rem)); height:auto; aspect-ratio:1; }
+.invoke-card > small { font-size:.62rem; }
+.invoke-item-name { line-height:1.15; }
+.invoke-item-quantity { font-size:.68rem; }
+#invoke-options { color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:.75rem; width:min(calc(100% - 1rem),42rem); max-height:85dvh; padding:.75rem; overscroll-behavior:contain; }
+#invoke-options::backdrop { background:#100b18b8; }
+.invoke-option-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.5rem; }
+#invoke-options details + details, #invoke-options details + p { margin-top:.45rem; }
+.invoke-related { display:flex; flex-wrap:wrap; gap:.35rem .7rem; }
+@media (min-width:48rem) {
+  #invoke-sim { padding:.7rem; }
+  .invoke-play { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:.7rem; }
+  .invoke-stage { padding:.65rem; gap:.5rem; }
+  #invoke-results { gap:.4rem; }
+  .invoke-card { padding:.4rem .23rem; font-size:.77rem; }
+  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,3rem); }
+}
+@media (max-width:47.99rem) and (max-height:620px) {
+  #invoke-feature { display:none; }
+  #invoke-target-fields { grid-template-columns:minmax(0,1fr); }
+  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,1.6rem); }
+}
   </style>
 
   <style>
@@ -757,6 +813,8 @@
         <h2 id="home-tools-title">すぐ使えるツール</h2>
         <ul class="list">
           <li><a class="tile quick-tile art-tile" href="#tools"><strong>行動順チェック</strong><small>スピルン変更前後で、先行ラインを比較</small><img data-art="tools" alt="" decoding="async"></a></li>
+          <li><a class="tile quick-tile" href="#gacha"><strong>ガチャシミュレーター</strong></a></li>
+          <li><a class="tile quick-tile" href="#ultra-sale"><strong>ウルトラセールパック一覧</strong></a></li>
           <li><a class="tile quick-tile" href="#reruns"><strong>復刻待ち日数一覧</strong><small>前回のガチャからの経過日数</small></a></li>
           <li><a class="tile quick-tile" href="#grand-border"><strong>グラバト参加ボーダー</strong><small>ワールド別の48位の戦闘力</small></a></li>
         </ul>
@@ -898,38 +956,51 @@
     </section>
 
     <section id="gacha" data-view="gacha" data-title="ガチャ" aria-labelledby="gacha-title">
-      <h1 id="gacha-title" tabindex="-1">ガチャシミュレーター</h1>
-      <p><a href="#reruns">復刻待ち日数一覧 →</a> ／ <a href="#ultra-sale">ウルトラセールパック一覧 →</a></p>
+      <div class="invoke-heading">
+        <h1 id="gacha-title" tabindex="-1">ガチャシミュレーター</h1>
+        <button type="button" id="invoke-open-options" aria-haspopup="dialog">設定・提供割合・履歴</button>
+      </div>
       <div id="invoke-sim" class="panel">
-        <section aria-labelledby="invoke-total-title">
+        <section class="invoke-overview" aria-labelledby="invoke-total-title">
           <h2 id="invoke-total-title">累計獲得</h2>
           <dl class="invoke-totals">
             <div><dt>キャラ総獲得数</dt><dd id="invoke-total-characters">0</dd></div>
             <div><dt>ダイヤ×30,000の当選回数</dt><dd id="invoke-total-jackpots">0</dd></div>
           </dl>
-          <p class="invoke-note">集計はこの端末での機能追加後のガチャから。</p>
         </section>
+        <div class="invoke-play">
+          <div class="invoke-stage">
+            <label>ガチャ<select id="invoke-banner"></select></label>
+            <div id="invoke-target-fields" class="invoke-grid" hidden>
+              <label>狙うキャラ<select id="invoke-target-name"></select></label>
+              <div id="invoke-feature" class="invoke-feature" aria-hidden="true"></div>
+            </div>
+            <p id="invoke-balance" class="invoke-balance"></p>
+            <label>消費するアイテム<select id="invoke-payment"></select></label>
+            <label id="invoke-pity-wrap" hidden>現在の未排出回数<input id="invoke-pity" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+            <p id="invoke-next-rate" class="invoke-note" hidden></p>
+            <div class="invoke-actions">
+              <button type="button" class="primary" data-invoke-draw="1">1回引く</button>
+              <button type="button" class="primary" data-invoke-draw="10">10回引く</button>
+            </div>
+          </div>
+          <div class="invoke-output">
+          <p id="invoke-status" role="status" aria-live="polite"></p>
+          <section id="invoke-results-wrap" aria-labelledby="invoke-result-title" hidden>
+            <h2 id="invoke-result-title">ガチャ結果</h2>
+            <ol id="invoke-results"></ol>
+          </section>
+          </div>
+        </div>
+        <dialog id="invoke-options" aria-labelledby="invoke-options-title">
+          <div class="invoke-option-head">
+            <h2 id="invoke-options-title">設定・提供割合・履歴</h2>
+            <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
+          </div>
         <details class="invoke-wallet">
           <summary>所持ダイヤ・ガチャ券を設定</summary>
           <div id="invoke-inventory" class="invoke-grid"></div>
         </details>
-        <div class="invoke-stage">
-          <label>ガチャ<select id="invoke-banner"></select></label>
-          <div id="invoke-target-fields" class="invoke-grid" hidden>
-            <label>狙うキャラ<select id="invoke-target-name"></select></label>
-            <p id="invoke-target-group" class="invoke-note"></p>
-          </div>
-          <div id="invoke-feature" class="invoke-feature" aria-hidden="true"></div>
-          <p id="invoke-reference" class="invoke-note"></p>
-          <p id="invoke-balance" class="invoke-balance"></p>
-          <p id="invoke-next-rate" class="invoke-note" hidden></p>
-          <label>消費するアイテム<select id="invoke-payment"></select></label>
-          <label id="invoke-pity-wrap" hidden>現在の未排出回数<input id="invoke-pity" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
-          <div class="invoke-actions">
-            <button type="button" class="primary" data-invoke-draw="1">1回引く</button>
-            <button type="button" class="primary" data-invoke-draw="10">10回引く</button>
-          </div>
-        </div>
         <details id="invoke-custom" hidden>
           <summary>提供割合・消費の入力</summary>
           <div class="invoke-grid">
@@ -940,13 +1011,10 @@
           <label>提供割合<textarea id="invoke-input" rows="7" spellcheck="false" placeholder="名前｜レア度｜個数｜確率%"></textarea></label>
           <p class="invoke-note">1行に1種類を「名前｜SR・R・N・素材のいずれか｜個数｜確率%」で入力。確定がある場合は対象キャラを先頭に。途中から提供割合が変わる場合は、完全な表を「@57」のように回数を指定して追記できます。</p>
           <button id="invoke-apply" type="button">提供割合を反映</button>
+          <p id="invoke-custom-status" role="status"></p>
         </details>
-        <p id="invoke-status" role="status" aria-live="polite"></p>
-        <section id="invoke-results-wrap" aria-labelledby="invoke-result-title" hidden>
-          <h2 id="invoke-result-title">ガチャ結果</h2>
-          <ol id="invoke-results"></ol>
-          <p class="invoke-note">© Bank of Innovation, Inc.　該当画像の転載・配布等は禁止しております。</p>
-        </section>
+          <p id="invoke-target-group" class="invoke-note"></p>
+          <p id="invoke-reference" class="invoke-note"></p>
         <details>
           <summary>提供割合</summary><div id="invoke-rates"></div>
         </details>
@@ -954,6 +1022,10 @@
           <summary>獲得履歴</summary><div id="invoke-history"></div>
         </details>
         <p class="invoke-note">公開表のプリセットは韓国公式の掲載データです。表にない補正は反映されません。日本版の開催中ガチャやセレクトリストは「提供割合を入力」で設定できます。<a href="https://mememori-game.com/kr/probability/" target="_blank" rel="noopener noreferrer">公式提供割合</a></p>
+          <p class="invoke-note">集計はこの端末での機能追加後のガチャから。</p>
+          <p class="invoke-note">© Bank of Innovation, Inc.　該当画像の転載・配布等は禁止しております。</p>
+          <div class="invoke-related"><a href="#reruns">復刻待ち日数一覧 →</a><a href="#ultra-sale">ウルトラセールパック一覧 →</a><a href="#references">サイトについて</a></div>
+        </dialog>
       </div>
     </section>
 
@@ -1134,6 +1206,8 @@
     function renderView(moveFocus) {
       const requestedId = window.location.hash.slice(1);
       const selected = views.find(view => view.id === requestedId) || views[0];
+      document.body.dataset.page = selected.id;
+      if (selected.id !== "gacha") document.getElementById("invoke-options").close();
       loadGuideArt(selected);
       for (const view of views) {
         view.hidden = view !== selected;
@@ -3501,8 +3575,8 @@ window.MementoGuild = (() => {
 })();
 
   </script>
-  <script src="site-i18n.js?v=20261221-invoke-sale-3"></script>
-  <script src="guide-tools.js?v=20261219-official" defer></script>
+  <script src="site-i18n.js?v=20261221-compact-guide"></script>
+  <script src="guide-tools.js?v=20261221-grand-i18n" defer></script>
 <script id="invoke-data" type="application/json">[{"id":"platinum","name":"プラチナガチャ","ticket":"platinum","pity":0,"date":"","price":300,"rows":[{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.1000"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.1000"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"blue","name":"属性ガチャ・藍","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ロキ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"アイリス","rarity":"R","qty":1,"rate":"14.5900"},{"name":"イリア","rarity":"R","qty":1,"rate":"14.5900"},{"name":"モニカ","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"red","name":"属性ガチャ・紅","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"14.5900"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"green","name":"属性ガチャ・翠","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"リブラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ザラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"シズ","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"yellow","name":"属性ガチャ・黄","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"スクルド","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ガルム","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"kaguya","name":"ピックアップ・カグヤ","ticket":"","pity":100,"date":"2025/2/21〜3/7","price":300,"rows":[{"name":"カグヤ","rarity":"SR","qty":1,"rate":"1.2600"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"shizu","name":"ピックアップ・雪花シズ","ticket":"","pity":100,"date":"2025/2/14〜2/28","price":300,"rows":[{"name":"[雪花の誓い]シズ","rarity":"SR","qty":1,"rate":"1.3700"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"claudia","name":"ピックアップ・クラウディア","ticket":"","pity":100,"date":"2025/2/14〜2/28","price":300,"rows":[{"name":"クラウディア","rarity":"SR","qty":1,"rate":"1.3700"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"fate","name":"運命ガチャ","price":500,"ticket":"fate","pity":70,"rows":[{"name":"選択したキャラ","rarity":"SR","qty":1,"rate":"2.1712"},{"name":"ダイヤ","rarity":"素材","qty":30000,"rate":"0.0100"},{"name":"強化水","rarity":"素材","qty":300,"rate":"2.8101"},{"name":"強化水","rarity":"素材","qty":200,"rate":"2.8101"},{"name":"強化水","rarity":"素材","qty":100,"rate":"3.5651"},{"name":"強化秘薬","rarity":"素材","qty":4,"rate":"1.5001"},{"name":"強化秘薬","rarity":"素材","qty":2,"rate":"3.0001"},{"name":"ゴールド（6時間）","rarity":"素材","qty":5,"rate":"9.3604","weight":93603},{"name":"経験珠（6時間）","rarity":"素材","qty":2,"rate":"9.3604"},{"name":"潜在宝珠（2時間）","rarity":"素材","qty":5,"rate":"9.3604"},{"name":"ゴールド（24時間）","rarity":"素材","qty":2,"rate":"4.5002"},{"name":"経験珠（24時間）","rarity":"素材","qty":1,"rate":"4.5002"},{"name":"潜在宝珠（8時間）","rarity":"素材","qty":2,"rate":"4.5002"},{"name":"魔女の手紙（R・藍）","rarity":"素材","qty":1,"rate":"2.2501"},{"name":"魔女の手紙（R・紅）","rarity":"素材","qty":1,"rate":"2.2501"},{"name":"魔女の手紙（R・翠）","rarity":"素材","qty":1,"rate":"2.2501"},{"name":"魔女の手紙（R・黄）","rarity":"素材","qty":1,"rate":"2.2501"},{"name":"魔女の手紙（SR・藍）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・紅）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・翠）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・黄）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔装香油","rarity":"素材","qty":1,"rate":"2.0001"},{"name":"サンダルフォンの巻物","rarity":"素材","qty":1,"rate":"7.2803"},{"name":"サンダルフォンの魔書","rarity":"素材","qty":1,"rate":"7.2803"},{"name":"アスタロトの巻物","rarity":"素材","qty":1,"rate":"3.0601"},{"name":"アスタロトの魔書","rarity":"素材","qty":1,"rate":"3.0601"},{"name":"ボスチケット","rarity":"素材","qty":2,"rate":"1.9171"},{"name":"無窮の塔チケット","rarity":"素材","qty":2,"rate":"1.9171"},{"name":"魔水晶","rarity":"素材","qty":1,"rate":"3.8361"}],"celestialRows":[{"name":"選択したキャラ","rarity":"SR","qty":1,"rate":"2.0000"},{"name":"ダイヤ","rarity":"素材","qty":30000,"rate":"0.0100"},{"name":"強化水","rarity":"素材","qty":300,"rate":"2.8100"},{"name":"強化水","rarity":"素材","qty":200,"rate":"2.8100"},{"name":"強化水","rarity":"素材","qty":100,"rate":"3.7400"},{"name":"強化秘薬","rarity":"素材","qty":4,"rate":"1.5000"},{"name":"強化秘薬","rarity":"素材","qty":2,"rate":"3.0000"},{"name":"ゴールド（6時間）","rarity":"素材","qty":5,"rate":"9.3600"},{"name":"経験珠（6時間）","rarity":"素材","qty":2,"rate":"9.3600"},{"name":"潜在宝珠（2時間）","rarity":"素材","qty":5,"rate":"9.3600"},{"name":"ゴールド（24時間）","rarity":"素材","qty":2,"rate":"4.5000"},{"name":"経験珠（24時間）","rarity":"素材","qty":1,"rate":"4.5000"},{"name":"潜在宝珠（8時間）","rarity":"素材","qty":2,"rate":"4.5000"},{"name":"魔女の手紙（R・藍）","rarity":"素材","qty":1,"rate":"2.2500"},{"name":"魔女の手紙（R・紅）","rarity":"素材","qty":1,"rate":"2.2500"},{"name":"魔女の手紙（R・翠）","rarity":"素材","qty":1,"rate":"2.2500"},{"name":"魔女の手紙（R・黄）","rarity":"素材","qty":1,"rate":"2.2500"},{"name":"魔女の手紙（SR・藍）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・紅）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・翠）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔女の手紙（SR・黄）","rarity":"素材","qty":1,"rate":"0.8000"},{"name":"魔装香油","rarity":"素材","qty":1,"rate":"2.0000"},{"name":"サンダルフォンの巻物","rarity":"素材","qty":1,"rate":"7.2800"},{"name":"サンダルフォンの魔書","rarity":"素材","qty":1,"rate":"7.2800"},{"name":"アスタロトの巻物","rarity":"素材","qty":1,"rate":"3.0600"},{"name":"アスタロトの魔書","rarity":"素材","qty":1,"rate":"3.0600"},{"name":"ボスチケット","rarity":"素材","qty":2,"rate":"1.9170"},{"name":"無窮の塔チケット","rarity":"素材","qty":2,"rate":"1.9170"},{"name":"魔水晶","rarity":"素材","qty":1,"rate":"3.8360"}]},{"id":"star","name":"星の導きガチャ","price":500,"ticket":"star","pity":70,"rows":[{"name":"選択したキャラ","rarity":"SR","qty":1,"rate":"2.1712"},{"name":"ダイヤ","rarity":"素材","qty":30000,"rate":"0.0100"},{"name":"強化水","rarity":"素材","qty":300,"rate":"2.8101"},{"name":"強化水","rarity":"素材","qty":200,"rate":"2.8101"},{"name":"強化水","rarity":"素材","qty":100,"rate":"3.5651"},{"name":"強化秘薬","rarity":"素材","qty":4,"rate":"2.0001"},{"name":"強化秘薬","rarity":"素材","qty":2,"rate":"4.0002"},{"name":"ゴールド（6時間）","rarity":"素材","qty":5,"rate":"9.3604","weight":93601},{"name":"経験珠（6時間）","rarity":"素材","qty":2,"rate":"9.3604"},{"name":"潜在宝珠（2時間）","rarity":"素材","qty":5,"rate":"9.3604"},{"name":"ゴールド（24時間）","rarity":"素材","qty":2,"rate":"4.5002"},{"name":"経験珠（24時間）","rarity":"素材","qty":1,"rate":"4.5002"},{"name":"潜在宝珠（8時間）","rarity":"素材","qty":2,"rate":"4.5002"},{"name":"ルーンチケット","rarity":"素材","qty":10,"rate":"1.8001"},{"name":"ルーンチケット","rarity":"素材","qty":5,"rate":"2.9001"},{"name":"未鑑定ルーンLv3","rarity":"素材","qty":1,"rate":"2.0001"},{"name":"魔装香油","rarity":"素材","qty":1,"rate":"2.0001"},{"name":"サンダルフォンの巻物","rarity":"素材","qty":1,"rate":"7.9803"},{"name":"サンダルフォンの魔書","rarity":"素材","qty":1,"rate":"7.9803"},{"name":"アスタロトの巻物","rarity":"素材","qty":1,"rate":"4.0602"},{"name":"アスタロトの魔書","rarity":"素材","qty":1,"rate":"4.0602"},{"name":"ボスチケット","rarity":"素材","qty":2,"rate":"2.2171"},{"name":"無窮の塔チケット","rarity":"素材","qty":2,"rate":"2.2171"},{"name":"魔水晶","rarity":"素材","qty":1,"rate":"3.8361"}],"celestialRows":[{"name":"選択したキャラ","rarity":"SR","qty":1,"rate":"2.0000"},{"name":"ダイヤ","rarity":"素材","qty":30000,"rate":"0.0100"},{"name":"強化水","rarity":"素材","qty":300,"rate":"2.8100"},{"name":"強化水","rarity":"素材","qty":200,"rate":"2.8100"},{"name":"強化水","rarity":"素材","qty":100,"rate":"3.7400"},{"name":"強化秘薬","rarity":"素材","qty":4,"rate":"2.0000"},{"name":"強化秘薬","rarity":"素材","qty":2,"rate":"4.0000"},{"name":"ゴールド（6時間）","rarity":"素材","qty":5,"rate":"9.3600"},{"name":"経験珠（6時間）","rarity":"素材","qty":2,"rate":"9.3600"},{"name":"潜在宝珠（2時間）","rarity":"素材","qty":5,"rate":"9.3600"},{"name":"ゴールド（24時間）","rarity":"素材","qty":2,"rate":"4.5000"},{"name":"経験珠（24時間）","rarity":"素材","qty":1,"rate":"4.5000"},{"name":"潜在宝珠（8時間）","rarity":"素材","qty":2,"rate":"4.5000"},{"name":"ルーンチケット","rarity":"素材","qty":10,"rate":"1.8000"},{"name":"ルーンチケット","rarity":"素材","qty":5,"rate":"2.9000"},{"name":"未鑑定ルーンLv3","rarity":"素材","qty":1,"rate":"2.0000"},{"name":"魔装香油","rarity":"素材","qty":1,"rate":"2.0000"},{"name":"サンダルフォンの巻物","rarity":"素材","qty":1,"rate":"7.9800"},{"name":"サンダルフォンの魔書","rarity":"素材","qty":1,"rate":"7.9800"},{"name":"アスタロトの巻物","rarity":"素材","qty":1,"rate":"4.0600"},{"name":"アスタロトの魔書","rarity":"素材","qty":1,"rate":"4.0600"},{"name":"ボスチケット","rarity":"素材","qty":2,"rate":"2.2170"},{"name":"無窮の塔チケット","rarity":"素材","qty":2,"rate":"2.2170"},{"name":"魔水晶","rarity":"素材","qty":1,"rate":"3.8360"}]}]</script>
 <script>
 (() => {
@@ -3979,8 +4053,10 @@ window.MementoGuild = (() => {
       if (!previous || previous.text !== source || previous.pity !== limit) misses.custom = 0;
       banners.set('custom', { id:'custom', name:'入力したガチャ', rows, groups, price, ticket:currency, pity:limit, text:source });
       selectBanner();
+      byId('custom-status').textContent = '提供割合を反映しました。';
+      optionsDialog.close();
       status.textContent = '提供割合を反映しました。';
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { byId('custom-status').textContent = error.message; }
   });
   pity.addEventListener('input', () => {
     try { misses[selectedConfig().id] = integer(pity); refresh(); persist(); } catch {}
@@ -3992,7 +4068,17 @@ window.MementoGuild = (() => {
     if ([...payment.options].some(o => o.value === formerPayment)) payment.value = formerPayment;
     refresh();
   });
-  banner.addEventListener('change', () => { selectBanner(); loadFeatured(); });
+  const optionsDialog = byId('options');
+  byId('open-options').addEventListener('click', () => optionsDialog.showModal());
+  banner.addEventListener('change', () => {
+    selectBanner();
+    loadFeatured();
+    if (banner.value === 'custom') {
+      byId('custom-status').textContent = '';
+      byId('custom').open = true;
+      optionsDialog.showModal();
+    }
+  });
   window.addEventListener('hashchange', loadFeatured);
   loadFeatured();
   payment.addEventListener('change', refresh);
@@ -4053,7 +4139,7 @@ window.MementoGuild = (() => {
   }
 
   function openList() {
-    if (location.hash === '#ultra-sale' && !list.childElementCount) render();
+    if (location.hash === '#ultra-sale') render();
   }
   category.addEventListener('change', render);
   search.addEventListener('input', render);
