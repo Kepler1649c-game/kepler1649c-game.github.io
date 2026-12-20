@@ -680,6 +680,33 @@
 #invoke-results { list-style:none; padding:0; margin:.6rem 0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5rem; }
 .invoke-card { overflow-wrap:anywhere; display:grid; align-content:start; justify-items:center; gap:.32rem; padding:.5rem .22rem; text-align:center; font-size:.86rem; border-radius:.5rem; border:1px solid var(--line); background:#342941; animation:invoke-reveal .34s both; }
 .invoke-card[data-rarity="SR"] { border-color:#f3d7a0; background:#553854; }
+.invoke-item-icon { --light:#e5ceff; --mid:#9b6cce; --dark:#3d235c; position:relative; isolation:isolate; display:grid; place-items:center; width:min(100%,3.5rem); aspect-ratio:1; border:1px solid #b5a0c477; border-radius:.48rem; background:radial-gradient(ellipse at 50% 40%,#5b466f,#272034 76%); box-shadow:inset 0 0 0 2px #19122277; }
+.invoke-item-icon::after { content:''; position:absolute; z-index:-1; width:66%; height:15%; bottom:12%; background:#100b18aa; border-radius:50%; filter:blur(3px); }
+.invoke-item-art { width:62%; height:62%; position:relative; display:grid; place-items:center; filter:drop-shadow(0 2px 2px #100b18); }
+.invoke-item-art::before,.invoke-item-art::after { content:''; position:absolute; }
+.invoke-item-icon[data-shape="crystal"] .invoke-item-art::before { inset:0; clip-path:polygon(50% 0,94% 28%,84% 69%,50% 100%,16% 69%,6% 28%); background:conic-gradient(from 15deg at 50% 40%,var(--light) 0deg 45deg,var(--mid) 45deg 112deg,var(--dark) 112deg 184deg,var(--mid) 184deg 244deg,var(--light) 244deg 288deg,var(--mid) 288deg); }
+.invoke-item-icon[data-shape="crystal"] .invoke-item-art::after { inset:18% 25% 41%; clip-path:polygon(50% 0,100% 35%,80% 100%,20% 100%,0 35%); background:linear-gradient(145deg,#fff9,transparent); }
+.invoke-item-icon[data-shape="bottle"] .invoke-item-art::before { left:18%; right:18%; top:25%; bottom:0; border-radius:36% 36% 42% 42%; border:1px solid var(--light); background:radial-gradient(ellipse at 28% 30%,#fffd 0%,transparent 25%),linear-gradient(165deg,var(--light),var(--mid) 45%,var(--dark)); }
+.invoke-item-icon[data-shape="bottle"] .invoke-item-art::after { left:32%; right:32%; top:5%; height:29%; border:1px solid #f5d8a2; border-radius:25% 25% 12% 12%; background:linear-gradient(95deg,#7d4b36,#ecd09d 48%,#926144); }
+.invoke-item-icon[data-shape="orb"] .invoke-item-art::before { inset:4%; border-radius:50%; border:1px solid var(--light); background:radial-gradient(ellipse at 29% 24%,#fff 0%,var(--light) 16%,var(--mid) 47%,var(--dark) 75%); }
+.invoke-item-icon[data-shape="orb"] .invoke-item-art::after { width:14%; height:14%; top:27%; right:24%; background:#fffd; transform:rotate(45deg); border-radius:20%; box-shadow:0 0 5px var(--light); }
+.invoke-item-icon[data-shape="gold"] .invoke-item-art::before { inset:15% 7% 17%; border-radius:50%; border:2px solid #ffdf83; background:radial-gradient(ellipse at 40% 35%,#ffe9a6,#d29539 54%,#8b4c25); transform:rotate(-24deg); box-shadow:1px 3px #ac6829,2px 6px #7f4827; }
+.invoke-item-icon[data-shape="gold"] .invoke-item-art::after { inset:33% 32%; border:1px solid #ad682a; background:#fff09a; transform:rotate(20deg); }
+.invoke-item-icon[data-shape="ticket"] .invoke-item-art::before,.invoke-item-icon[data-shape="letter"] .invoke-item-art::before { inset:22% 0; border:1px solid var(--light); border-radius:.18rem; background:linear-gradient(140deg,var(--light),var(--mid) 65%,var(--dark)); transform:rotate(-15deg); }
+.invoke-item-icon[data-shape="ticket"] .invoke-item-art::after { inset:30% 12%; border:1px dashed var(--dark); border-radius:.12rem; transform:rotate(-15deg); }
+.invoke-item-icon[data-shape="letter"] .invoke-item-art::after { width:25%; aspect-ratio:1; border-radius:50%; border:1px solid var(--light); background:var(--dark); box-shadow:0 0 0 2px #3b254969; }
+.invoke-item-icon[data-shape="scroll"] .invoke-item-art::before { inset:13% 15%; border:1px solid var(--light); border-radius:18%; transform:rotate(-20deg); background:repeating-linear-gradient(180deg,transparent 0 17%,#5e403d68 18% 22%),linear-gradient(135deg,var(--light),var(--mid)); box-shadow:0 3px var(--dark),0 -3px var(--dark); }
+.invoke-item-icon[data-shape="book"] .invoke-item-art::before { inset:7% 16%; border:1px solid var(--light); border-radius:.17rem; transform:rotate(-15deg); background:linear-gradient(90deg,var(--dark) 20%,var(--mid) 22%,var(--dark)); box-shadow:2px 2px #e1c293; }
+.invoke-item-icon[data-shape="book"] .invoke-item-art::after { width:24%; height:24%; transform:rotate(30deg); border:1px solid var(--light); background:var(--dark); }
+.invoke-item-icon[data-shape="rune"] .invoke-item-art::before { inset:6%; clip-path:polygon(50% 0,95% 26%,92% 77%,50% 100%,8% 77%,5% 26%); background:linear-gradient(135deg,var(--light),var(--mid) 50%,var(--dark) 65%); }
+.invoke-item-icon[data-shape="rune"] .invoke-item-art::after { width:28%; height:28%; transform:rotate(45deg); border:1px solid var(--light); box-shadow:0 0 5px var(--light); }
+.invoke-item-icon[data-tone="blue"] { --light:#d2fafa; --mid:#59b3dc; --dark:#1e476f; }
+.invoke-item-icon[data-tone="red"] { --light:#ffdaca; --mid:#dc847d; --dark:#762d49; }
+.invoke-item-icon[data-tone="green"] { --light:#e4ffd7; --mid:#74c194; --dark:#26614d; }
+.invoke-item-icon[data-tone="gold"] { --light:#fff1bb; --mid:#e4b96b; --dark:#8b5636; }
+.invoke-item-icon[data-tone="silver"] { --light:#fff8ed; --mid:#c1aebc; --dark:#65506e; }
+.invoke-item-name { line-height:1.35; }
+.invoke-item-quantity { color:#ffe3ac; font-size:.84rem; font-variant-numeric:tabular-nums; line-height:1.15; }
 .invoke-card[data-rarity="SR"] small { color:#ffe6b1; }
 .invoke-card img { width:3.4rem; height:3.4rem; object-fit:cover; border-radius:.35rem; }
 #invoke-rates ul,#invoke-history ul { margin:.35rem 0; padding:0; list-style:none; }
@@ -3525,6 +3552,31 @@ window.MementoGuild = (() => {
     return groups;
   }
 
+  const itemIcons = new Map([
+    ['ダイヤ', ['crystal','blue']], ['強化水', ['bottle','blue']], ['強化秘薬', ['bottle','red']],
+    ['ゴールド', ['gold','gold']], ['経験珠', ['orb','blue']], ['潜在宝珠', ['orb','green']],
+    ['魔装香油', ['bottle','gold']], ['魔水晶', ['crystal','']],
+    ['ボスチケット', ['ticket','red']], ['無窮の塔チケット', ['ticket','blue']], ['ルーンチケット', ['ticket','green']],
+    ['サンダルフォンの巻物', ['scroll','gold']], ['サンダルフォンの魔書', ['book','blue']],
+    ['アスタロトの巻物', ['scroll','red']], ['アスタロトの魔書', ['book','']],
+    ['未鑑定ルーンLv3', ['rune','']]
+  ]);
+  const letterTones = { 藍:'blue', 紅:'red', 翠:'green', 黄:'gold' };
+  function rewardIcon(name) {
+    const letter = /^魔女の手紙（(?:SR|R)・([藍紅翠黄])）$/.exec(name);
+    const baseName = name.replace(/（\d+時間）$/, '');
+    const [shape, tone] = letter ? ['letter', letterTones[letter[1]]] : itemIcons.get(baseName) || ['rune','silver'];
+    const frame = document.createElement('span');
+    frame.className = 'invoke-item-icon';
+    frame.dataset.shape = shape;
+    frame.dataset.tone = tone;
+    frame.setAttribute('aria-hidden', 'true');
+    const art = document.createElement('span');
+    art.className = 'invoke-item-art';
+    frame.append(art);
+    return frame;
+  }
+
   function labelFor(entry) { return entry.qty > 1 ? entry.name + ' ×' + numbers.format(entry.qty) : entry.name; }
 
   function imageFor(name) {
@@ -3750,8 +3802,18 @@ window.MementoGuild = (() => {
         card.style.animationDelay = i * 32 + 'ms';
         const rarity = document.createElement('small');
         rarity.textContent = entry.rarity + (guaranteed ? '・確定' : '');
-        const image = imageFor(entry.name);
-        card.append(rarity, ...(image ? [image] : []), name);
+        if (entry.rarity === '素材') {
+          const itemName = document.createElement('span');
+          itemName.className = 'invoke-item-name';
+          itemName.textContent = entry.name;
+          const quantity = document.createElement('strong');
+          quantity.className = 'invoke-item-quantity';
+          quantity.textContent = '×' + numbers.format(entry.qty);
+          card.append(rewardIcon(entry.name), itemName, quantity);
+        } else {
+          const image = imageFor(entry.name);
+          card.append(rarity, ...(image ? [image] : []), name);
+        }
         return card;
       });
       byId('results').replaceChildren(...cards);
