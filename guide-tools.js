@@ -163,7 +163,8 @@
           throw new Error("Invalid ranking");
         }
         const rows = document.createDocumentFragment();
-        ranking.guilds.forEach(([name, power, world, members, level, id, comment], index) => {
+        const displayedGuilds = ranking.guilds.slice(0, 48);
+        displayedGuilds.forEach(([name, power, world, members, level, id, comment], index) => {
           const row = document.createElement("tr");
           row.style.borderBottom = "1px solid var(--line)";
           const rank = document.createElement("td");
@@ -200,8 +201,8 @@
           rows.append(row);
         });
         body.replaceChildren(rows);
-        table.hidden = !ranking.guilds.length;
-        status.textContent = ranking.guilds.length ? ranking.guilds.length + "ギルド" : "ランキングに掲載されたギルドはありません。";
+        table.hidden = !displayedGuilds.length;
+        status.textContent = displayedGuilds.length ? displayedGuilds.length + "ギルド" : "ランキングに掲載されたギルドはありません。";
       } catch {
         if (request === requestNumber) status.textContent = "ランキングを読み込めませんでした。グループを選び直すか、ページを再読み込みしてください。";
       }
