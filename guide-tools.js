@@ -192,9 +192,9 @@
           const battlePower = document.createElement("td");
           battlePower.style.cssText = "text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums";
           battlePower.textContent = numberFormat.format(power);
-          if (index === 47) {
+          if ([15, 31, 47].includes(index)) {
             row.style.background = "var(--amber-bg)";
-            rank.setAttribute("aria-label", "48位・参加ボーダー");
+            if (index === 47) rank.setAttribute("aria-label", "48位・参加ボーダー");
           }
           row.append(rank, guild, battlePower);
           rows.append(row);
