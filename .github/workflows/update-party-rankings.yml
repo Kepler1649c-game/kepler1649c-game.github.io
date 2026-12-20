@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "auto: 自動継続を開始・再開 / pause: 自動継続を停止 / collect: 今回だけ / test: 1ワールド"
+        description: "auto: 自動継続を開始・再開 / pause: 自動継続を停止 / collect: 今回だけ / test: 1ワールド / publish: サイトのみ公開"
         type: choice
-        options: [test, auto, pause, collect]
+        options: [test, auto, pause, collect, publish]
         default: test
       worlds:
         description: "空欄で全ワールド。testで空欄なら154。指定は154,155の形式"
@@ -30,9 +30,11 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
+        if: inputs.operation != 'publish'
         with:
           python-version: "3.12"
       - name: Plan automatic collection
+        if: inputs.operation != 'publish'
         id: plan
         env:
           OPERATION: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.operation }}
@@ -74,7 +76,7 @@ jobs:
           git push
       - name: Upload latest site
         id: upload
-        if: ${{ !cancelled() && steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *') }}
+        if: ${{ !cancelled() && (inputs.operation == 'publish' || (steps.plan.outcome == 'success' && (steps.plan.outputs.publish == 'true' || github.event.schedule == '20 22 * * *'))) }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
