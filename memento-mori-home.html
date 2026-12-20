@@ -869,12 +869,13 @@
         <div class="invoke-stage">
           <label>ガチャ<select id="invoke-banner"></select></label>
           <div id="invoke-target-fields" class="invoke-grid" hidden>
-            <label>狙うキャラの属性<select id="invoke-target-group"><option value="standard">藍・紅・翠・黄</option><option value="celestial">天・冥</option></select></label>
-            <label>狙うキャラ名（任意）<input id="invoke-target-name" type="text" maxlength="60" placeholder="キャラ名を入力"></label>
+            <label>狙うキャラ<select id="invoke-target-name"></select></label>
+            <p id="invoke-target-group" class="invoke-note"></p>
           </div>
           <div id="invoke-feature" class="invoke-feature" aria-hidden="true"></div>
           <p id="invoke-reference" class="invoke-note"></p>
           <p id="invoke-balance" class="invoke-balance"></p>
+          <p id="invoke-next-rate" class="invoke-note" hidden></p>
           <label>消費するアイテム<select id="invoke-payment"></select></label>
           <label id="invoke-pity-wrap" hidden>現在の未排出回数<input id="invoke-pity" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
           <div class="invoke-actions">
@@ -3464,6 +3465,10 @@ window.MementoGuild = (() => {
   const banner = byId('banner');
   const payment = byId('payment');
   const targetGroup = byId('target-group');
+  const featuredFallback = {"fate":[{"name":"[冬暁の渡り鳥]ルスティカ","element":"翠","event":["2026-12-14","2027-01-06T14:29+09:00","PU・運命","https://boi.jp/news/261214o.html"]},{"name":"[冬麗の渡り鳥]ティリー","element":"紅","event":["2026-11-30","2026-12-25T14:29+09:00","PU・運命","https://boi.jp/news/261130o.html"]},{"name":"[深き森の賢者]マーリン","element":"藍","event":["2026-12-07T14:30+09:00","2026-12-21T14:29+09:00","PU・運命","https://x.com/mementomori_boi/status/2129810687644074337"]},{"name":"[聖なる漆黒の輝く星]ステラ","element":"翠","event":["2026-12-07T14:30+09:00","2026-12-21T14:29+09:00","PU・運命","https://x.com/mementomori_boi/status/2129810905848553932"]},{"name":"リーベ","element":"紅","event":["2026-12-14T17:30+09:00","2026-12-28T14:29+09:00","PU・運命","https://x.com/mementomori_boi/status/2132393444287111372"]},{"name":"リヴェリア","element":"天","event":["2026-12-21T14:30+09:00",null]}],"star":[{"name":"[聖夜の祈り]トロポン","element":"藍","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"セルリア","element":"藍","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"ルシール","element":"紅","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"ミラ","element":"翠","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"[聖夜の贈り物]アモール","element":"黄","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"ポプリ","element":"黄","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"メリア","element":"天","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"カグヤ","element":"冥","event":["2026-11-30T16:30+09:00","2026-12-21T14:29+09:00"]},{"name":"シヴィ","element":"藍","event":["2026-12-21T14:30+09:00",null]},{"name":"ソフィア","element":"紅","event":["2026-12-21T14:30+09:00",null]},{"name":"レア","element":"翠","event":["2026-12-21T14:30+09:00",null]},{"name":"ウィーラ","element":"黄","event":["2026-12-21T14:30+09:00",null]},{"name":"ケルベロス","element":"天","event":["2026-12-21T14:30+09:00",null]},{"name":"A.A.","element":"冥","event":["2026-12-21T14:30+09:00",null]}]};
+  let pickupUnits = [];
+  let pickupRequest;
+  let selectable = new Map();
   const targetNameInput = byId('target-name');
   const targets = { fate: saved.targets?.fate || {}, star: saved.targets?.star || {} };
   const ticket = byId('ticket');
@@ -3548,17 +3553,78 @@ window.MementoGuild = (() => {
     target.replaceChildren(ul);
   }
 
+  function activeTargets(kind, now) {
+    const label = kind === 'star' ? '星の導き' : 'PU・運命';
+    const rows = featuredFallback[kind].concat(pickupUnits.flatMap(unit =>
+      (unit.events || []).filter(event => event[2] === label).map(event => ({name:unit.name, element:unit.element, event}))));
+    const active = rows.flatMap(({name, element, event:[start, end]}) => {
+      const from = Date.parse(start.length === 10 ? start + 'T00:00+09:00' : start);
+      const until = end ? Date.parse(end.length === 10 ? end + 'T00:00+09:00' : end) + (end.length === 10 ? 86400000 : 60000) : Infinity;
+      return /^[藍紅翠黄天冥]$/.test(element) && from <= now && now < until ? [{name, element, from}] : [];
+    });
+    active.sort((a, b) => b.from - a.from);
+    const latestDay = active[0] && Math.floor((active[0].from + 32400000) / 86400000);
+    const choices = new Map();
+    for (const item of active) {
+      if (kind === 'star' && Math.floor((item.from + 32400000) / 86400000) !== latestDay) continue;
+      if (!choices.has(item.name)) choices.set(item.name, item);
+    }
+    return choices;
+  }
+
+  function syncTargetOptions() {
+    const target = targets[banner.value];
+    selectable = target ? activeTargets(banner.value, Date.now()) : new Map();
+    if (!target) return;
+    const choices = [...selectable.values()].map(({name,element}) => new Option('【' + element + '】' + name, name));
+    targetNameInput.replaceChildren(...(choices.length ? choices : [new Option('開催中の対象を確認できません', '')]));
+    targetNameInput.disabled = !choices.length;
+    if (selectable.has(target.name)) targetNameInput.value = target.name;
+    target.name = targetNameInput.value;
+  }
+
   function selectedConfig() {
     const config = banners.get(banner.value);
     if (!config?.celestialRows) return config;
-    const target = targets[config.id];
-    const group = target.group === 'celestial' ? 'celestial' : 'standard';
-    const rows = group === 'celestial' ? config.celestialRows : config.rows;
-    return { ...config, id:config.id + ':' + group, rows:[{...rows[0], name:target.name?.trim() || rows[0].name}, ...rows.slice(1)] };
+    const target = selectable.get(targets[config.id].name);
+    if (!target) return null;
+    const celestial = ['天','冥'].includes(target.element);
+    const rows = celestial ? config.celestialRows : config.rows;
+    return { ...config, id:config.id + ':' + (celestial ? 'celestial' : 'standard'),
+      groupLabel:celestial ? '天・冥' : '藍・紅・翠・黄', rows:[{...rows[0], name:target.name}, ...rows.slice(1)] };
   }
 
   function groupFor(config, attempt) {
-    return config.groups ? config.groups.findLast(t => t.from <= attempt) : { rows:config.rows, sum:scale };
+    if (config.groups) return config.groups.findLast(t => t.from <= attempt);
+    if (!config.celestialRows || attempt < 57 || attempt >= 70) return { rows:config.rows, sum:scale };
+    const [featured, ...materials] = config.rows;
+    const base = Math.round(Number(featured.rate) * 10000);
+    const weight = base + Math.round((scale - base) * (attempt - 56) / 14);
+    const limit = scale - weight;
+    let allocated = 0;
+    const rows = materials.map((row, index) => {
+      const initial = row.weight ?? Math.round(Number(row.rate) * 10000);
+      const scaled = index === materials.length - 1 ? limit - allocated : Math.floor(initial * limit / (scale - base));
+      allocated += scaled;
+      return {...row, weight:scaled, rate:(scaled / 10000).toFixed(4)};
+    });
+    return { rows:[{...featured, weight, rate:(weight / 10000).toFixed(4)}, ...rows], sum:scale };
+  }
+
+  function loadFeatured() {
+    if (pickupRequest || location.hash !== '#gacha') return;
+    pickupRequest = fetch('guide-tools-data.json', { cache:'no-cache' })
+      .then(response => {
+        if (!response.ok) throw new Error('Missing pickup data');
+        return response.json();
+      }).then(json => {
+        if (json.pickup?.origin !== 'official' || !Array.isArray(json.pickup.units)) return;
+        pickupUnits = json.pickup.units;
+        if (!targets[banner.value]) return;
+        const previous = targets[banner.value].name;
+        syncTargetOptions();
+        if (targets[banner.value].name !== previous) selectBanner();
+      }).catch(() => { pickupRequest = null; });
   }
 
   function renderHistory() {
@@ -3578,16 +3644,19 @@ window.MementoGuild = (() => {
       button.textContent = count + '回引く' + (config && selected ? ' · ' + numbers.format(cost) + (payment.value === 'diamonds' ? 'ダイヤ' : '枚') : '');
       button.disabled = !config || !selected || invalid || wallet[payment.value] < cost;
     }
+    byId('next-rate').hidden = !config?.celestialRows;
     if (!config) return;
     if (config.shared || ['platinum','element','pickup'].includes(config.ticket)) byId('balance').textContent += ' ／ 回数報酬 ' + bonusCount + '/300';
     const current = Number.isInteger(misses[config.id]) ? misses[config.id] : 0;
     const rows = groupFor(config, current + 1).rows;
     const guaranteed = config.pity > 0 && current + 1 === config.pity;
     const target = config.rows[0];
+    if (config.celestialRows) byId('next-rate').textContent = '次の' + (current + 1) + '回目：' + (guaranteed ? '100%（確定）' : rows[0].rate + '%' + (current >= 56 ? '（推定）' : ''));
     listInto(byId('rates'), rows.map(item => [labelFor(item), guaranteed ? (item.name === target.name && item.rarity === target.rarity ? '100%' : '0%') : item.rate + '%']));
   }
 
   function selectBanner() {
+    syncTargetOptions();
     const config = selectedConfig();
     const choices = [];
     if (config?.ticket) choices.push(new Option(currencies[config.ticket], config.ticket));
@@ -3595,12 +3664,8 @@ window.MementoGuild = (() => {
     payment.replaceChildren(...choices);
     if (config?.ticket && wallet[config.ticket] === 0 && config.price) payment.value = 'diamonds';
     payment.disabled = !choices.length;
-    const target = targets[banner.value];
-    byId('target-fields').hidden = !config?.celestialRows;
-    if (config?.celestialRows) {
-      targetGroup.value = target.group === 'celestial' ? 'celestial' : 'standard';
-      targetNameInput.value = target.name || '';
-    }
+    byId('target-fields').hidden = !targets[banner.value];
+    targetGroup.textContent = config?.groupLabel || '';
     byId('custom').hidden = banner.value !== 'custom';
     if (banner.value === 'custom' && !config) byId('custom').open = true;
     byId('pity-wrap').hidden = !config?.pity;
@@ -3612,8 +3677,8 @@ window.MementoGuild = (() => {
       if (image) stage.append(image);
     }
     byId('reference').textContent = banner.value === 'custom' ? '入力した提供割合を使用' :
-      '韓国公式の公開表' + (config.date ? ' · ' + config.date + '開催分' : ' · 掲載時点のラインナップ');
-    if (config?.celestialRows) byId('reference').textContent += ' · 70回目で確定。57〜69回目の確率上昇は未反映。';
+      '韓国公式の公開表' + (config?.date ? ' · ' + config.date + '開催分' : '');
+    if (targets[banner.value]) byId('reference').textContent += ' · 70回目で確定。57〜69回目は推定値（通常確率から100%まで均等に上昇、他の報酬は比率配分）。';
     byId('results-wrap').hidden = true;
     status.textContent = '';
     if (!config) byId('rates').textContent = '提供割合を入力してください。';
@@ -3635,6 +3700,12 @@ window.MementoGuild = (() => {
 
   function draw(count) {
     try {
+      const target = targets[banner.value];
+      if (target && !activeTargets(banner.value, Date.now()).has(target.name)) {
+        selectBanner();
+        status.textContent = '開催中の対象が切り替わりました。キャラを選び直してください。';
+        return;
+      }
       const config = selectedConfig();
       const asset = payment.value;
       if (!config || !asset || ![config.ticket, 'diamonds'].includes(asset)) return;
@@ -3746,20 +3817,16 @@ window.MementoGuild = (() => {
   pity.addEventListener('input', () => {
     try { misses[selectedConfig().id] = integer(pity); refresh(); persist(); } catch {}
   });
-  targetGroup.addEventListener('change', () => {
-    targets[banner.value].group = targetGroup.value;
-    selectBanner();
-  });
-  targetNameInput.addEventListener('input', () => {
-    targets[banner.value].name = targetNameInput.value;
-    refresh();
-    persist();
-  });
   targetNameInput.addEventListener('change', () => {
-    const image = imageFor(selectedConfig().rows[0].name);
-    stage.replaceChildren(...(image ? [image] : []));
+    targets[banner.value].name = targetNameInput.value;
+    const formerPayment = payment.value;
+    selectBanner();
+    if ([...payment.options].some(o => o.value === formerPayment)) payment.value = formerPayment;
+    refresh();
   });
-  banner.addEventListener('change', selectBanner);
+  banner.addEventListener('change', () => { selectBanner(); loadFeatured(); });
+  window.addEventListener('hashchange', loadFeatured);
+  loadFeatured();
   payment.addEventListener('change', refresh);
   for (const button of buttons) button.addEventListener('click', () => draw(Number(button.dataset.invokeDraw)));
   byId('inventory').closest('details').open = Object.values(wallet).every(qty => qty === 0);
