@@ -3700,8 +3700,8 @@ window.MementoGuild = (() => {
 
   function draw(count) {
     try {
-      const target = targets[banner.value];
-      if (target && !activeTargets(banner.value, Date.now()).has(target.name)) {
+      const selectedTarget = targets[banner.value];
+      if (selectedTarget && !activeTargets(banner.value, Date.now()).has(selectedTarget.name)) {
         selectBanner();
         status.textContent = '開催中の対象が切り替わりました。キャラを選び直してください。';
         return;
