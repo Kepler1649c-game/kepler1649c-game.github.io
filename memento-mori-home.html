@@ -571,9 +571,6 @@
     .ranking-filter-chips { display:flex; flex-wrap:wrap; gap:.5rem; margin:.8rem 0; }
     .ranking-portraits { display: flex; gap: 0.2rem; margin-block: 0.35rem; flex-wrap: wrap; }
     .ranking-portraits img { width: 2.2rem; height: 2.2rem; object-fit: contain; border-radius: 0.3rem; }
-    .ranking-overview { margin-block: .8rem; padding: .8rem; border: 1px solid var(--line); border-radius: .7rem; }
-    .ranking-overview p { margin-block: .3rem; overflow-wrap: anywhere; }
-    .ranking-overview progress { width: 100%; accent-color: var(--accent); }
     .ranking-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin-block: .7rem; }
     .ranking-metrics p { margin: 0; padding: .5rem .3rem; border: 1px solid var(--line); border-radius: .5rem; text-align: center; }
     .ranking-metrics strong, .ranking-metrics span { display: block; }
@@ -2468,7 +2465,6 @@ window.MementoBattleSpeed = (() => {
       let activeRanking = null;
       let activeScope = 'all';
       let rankingLoadError = false;
-      let rankingRefreshBusy = false;
       const uniformSampling='ranked-auto-decks';
       const rankingChecks = new Set();
       function normalizedUnit(name) { return String(name).normalize('NFKC').replace(/\s+/g, ''); }
@@ -2485,17 +2481,6 @@ window.MementoBattleSpeed = (() => {
       function unitFor(name) {
         return catalog.find(row=>normalizedUnit(row[2]?`[${row[2]}]${row[1]}`:row[1])===normalizedUnit(canonicalName(name)));
       }
-      const overview=element('section',undefined,'ranking-overview');overview.setAttribute('aria-label','ワールド別ランキング掲載編成の取得状況');
-      const overviewTitle=element('strong','ワールド別ランキング掲載編成の準備状況');
-      const overviewCount=element('p',undefined,'help');overviewCount.id='ranking-collection-count';
-      const overviewProgress=element('progress');overviewProgress.setAttribute('aria-label','取得済みのワールド数');
-      const overviewState=element('p',undefined,'help');overviewState.id='ranking-collection-state';
-      const overviewTime=element('p',undefined,'help');overviewTime.id='ranking-collection-time';
-      const refreshRanking=element('button','取得状況を更新','plain');refreshRanking.type='button';
-      refreshRanking.disabled=!/^https?:$/.test(location.protocol);
-      const refreshMessage=element('p',undefined,'help');refreshMessage.setAttribute('role','status');
-      overview.append(overviewTitle,overviewCount,overviewProgress,overviewState,overviewTime,refreshRanking,refreshMessage);
-      rankingControls.append(overview);
       const rankingRegions = [[0,'日本'],[2000,'韓国'],[3000,'アジア'],[4000,'北米'],[5000,'ヨーロッパ'],[6000,'グローバル']];
       const regionForWorld = world => Math.floor(Number(world)/1000)*1000;
       function rankingWorldLabel(world){
@@ -2509,34 +2494,6 @@ window.MementoBattleSpeed = (() => {
       }
       const regionLabel=element('label','地域');regionLabel.append(rankingRegion);
       const worldCoverage=element('section');worldCoverage.setAttribute('aria-label','選択したワールドの取得状況');worldCoverage.hidden=true;
-      function localTime(value){return Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'';}
-      function collectionState(){
-        const auto=worldRankings.automation;
-        if(auto?.enabled)return '保存時点の状態：自動収集を継続中です。';
-        const reasons={complete:'保存時点の状態：対象ワールドの100枠を確認し、自動収集を完了しました。',paused:'保存時点の状態：自動収集は一時停止中です。',
-          'api-error':'保存時点の状態：取得エラーにより自動収集が一時停止しています。取得済みの編成は利用できます。',
-          'no-progress':'保存時点の状態：未取得分が残っていますが、追加データを確認できず自動収集を一時停止しています。'};
-        return reasons[auto?.reason]||(worldRankings.lastRun?.status==='error'?'保存時点の状態：前回の取得に失敗しています。取得済みの編成は利用できます。':'取得済みのデータから利用できます。');
-      }
-      function updateCollectionOverview(){
-        if(!worldDataLoaded){
-          overviewCount.textContent=rankingLoadError?'ワールド別データを読み込めませんでした。':'ワールド別データを読み込んでいます…';
-          overviewProgress.removeAttribute('value');overviewProgress.max=1;
-          overviewState.textContent='';overviewTime.textContent='';
-          rankingRegion.disabled=true;showWorld.disabled=true;return;
-        }
-        rankingRegion.disabled=false;showWorld.disabled=false;
-        const snapshots=Object.values(worldRankings.rankingWorlds||{});
-        const target=worldRankings.availableWorlds.length;
-        const entries=snapshots.reduce((n,s)=>n+s.entries,0);
-        overviewCount.textContent=`取得済み ${snapshots.length}／${target}ワールド · 掲載編成 ${entries.toLocaleString('ja-JP')}件。`;
-        overviewProgress.max=target||1;overviewProgress.value=snapshots.length;
-        const targets=worldRankings.automation?.worlds;
-        const scopeText=Array.isArray(targets)&&targets.length?` 対象：${worldRankings.availableWorlds.every(w=>targets.includes(w))?`全${worldRankings.availableWorlds.length}ワールド`:targets.length<=5?targets.map(rankingWorldLabel).join('・'):`${targets.length}ワールド`}。`:'';
-        overviewState.textContent=collectionState()+scopeText;
-        const stamps=[worldRankings.lastRun?.at,...snapshots.map(s=>s.retrievedAt)].filter(t=>Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a));
-        overviewTime.textContent=stamps.length?`データ保存日時：${localTime(stamps[0])}（日本時間）。実行途中の取得分は、保存が反映されてから表示されます。`:'取得日時はまだ記録されていません。';
-      }
       function updateWorldCoverage(scope){
         worldCoverage.replaceChildren();worldCoverage.hidden=scope==='all';
         if(worldCoverage.hidden)return;
@@ -2607,7 +2564,8 @@ window.MementoBattleSpeed = (() => {
       function selectScope(scope) {
         if(scope!==activeScope){rankingChecks.clear();resetFilters();}
         activeScope=scope;
-        updateCollectionOverview();updateWorldCoverage(scope);
+        rankingRegion.disabled=!worldDataLoaded;showWorld.disabled=!worldDataLoaded;
+        updateWorldCoverage(scope);
         if(scope==='all'){
           const date=globalRanking.date;
           activeRanking={parties:globalRanking.parties,description:`${date.slice(0,4)}/${date.slice(4,6)}/${date.slice(6)}集計 · 全体の採用ランキング。`};
@@ -2635,7 +2593,6 @@ window.MementoBattleSpeed = (() => {
       showAll.addEventListener('click',()=>selectScope('all'));
       rankingRegion.addEventListener('change',()=>{
         worldInput.value='';worldInput.setCustomValidity('');
-        updateCollectionOverview();
       });
       partyTypeFilter.addEventListener('change',renderRanking);
       clear.addEventListener('click',()=>{resetFilters();renderRanking();});
@@ -2657,24 +2614,18 @@ window.MementoBattleSpeed = (() => {
         }
         return data;
       }
-      async function refreshWorldRankings(manual){
-        if(rankingRefreshBusy||!/^https?:$/.test(location.protocol))return;
-        rankingRefreshBusy=true;refreshRanking.disabled=true;refreshRanking.textContent='取得状況を確認中…';
-        if(manual)refreshMessage.textContent='保存済みの最新データを確認しています。';
+      async function loadWorldRankings(){
         const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
         try{
           const response=await fetch(new URL('world-party-rankings.json',document.baseURI),{cache:'no-store',signal:controller.signal});
           if(!response.ok)throw new Error('World rankings unavailable');
           const data=validateWorldRankings(await response.json());worldRankings=data;worldDataLoaded=true;rankingLoadError=false;selectScope(activeScope);
-          if(manual)refreshMessage.textContent='最新の保存済みデータに更新しました。';
         }catch{
-          rankingLoadError=true;updateCollectionOverview();renderRanking();
-          refreshMessage.textContent=worldDataLoaded?'最新データを取得できませんでした。前回読み込んだデータを表示しています。':'ワールド別データを取得できませんでした。「取得状況を更新」で再試行できます。全体ランキングや編成診断は引き続き使えます。';
+          rankingLoadError=true;renderRanking();
         }finally{
-          clearTimeout(timeout);rankingRefreshBusy=false;refreshRanking.disabled=false;refreshRanking.textContent='取得状況を更新';
+          clearTimeout(timeout);
         }
       }
-      refreshRanking.addEventListener('click',()=>refreshWorldRankings(true));
       validateWorldRankings(worldRankings);selectScope('all');
       if(/^https?:$/.test(location.protocol)){
         fetch(new URL('party-rankings.json',document.baseURI),{cache:'no-store'})
@@ -2683,11 +2634,7 @@ window.MementoBattleSpeed = (() => {
             if(!/^\d{8}$/.test(data?.date)||!Array.isArray(data.parties)||!data.parties.length||!data.parties.every(p=>Array.isArray(p.characters)&&p.characters.length===5&&p.characters.every(n=>typeof n==='string'&&n.length<100)&&Number.isInteger(p.rank)&&p.rank>0&&Number.isInteger(p.count)&&p.count>=0))throw new Error('Invalid global snapshot');
             globalRanking=data;if(activeScope==='all')selectScope('all');
           }).catch(()=>{});
-        refreshWorldRankings(false);
-      }else{
-        overviewCount.textContent='ワールド別データは公開サイトで読み込めます。';
-        overviewProgress.hidden=true;
-        refreshMessage.textContent='このHTMLにはワールド別の取得データを含めていません。公開サイトを開いて確認してください。';
+        loadWorldRankings();
       }
 
       const owned = buildPicker(document.getElementById("survey-owned"), true);
