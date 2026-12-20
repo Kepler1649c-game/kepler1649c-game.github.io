@@ -658,6 +658,36 @@
     .guide-cutoff { padding: .85rem; border: 1px solid var(--line, #645873); border-radius: .6rem; }
     .guide-cutoff h2 { margin: .3rem 0; font-size: 1rem; }
   </style>
+
+<style>
+#invoke-sim { --invoke-ink:#f8eee0; --invoke-gold:#f3d7a0; --invoke-line:#78637d; display:grid; gap:1rem; color:var(--invoke-ink); }
+#invoke-sim details { padding:.75rem 1rem; border:1px solid var(--line); border-radius:.65rem; background:#221b29; }
+#invoke-sim summary { cursor:pointer; font-weight:700; }
+#invoke-sim details[open] summary { margin-bottom:.65rem; }
+#invoke-sim label { display:block; min-width:0; }
+#invoke-sim :is(input,select,textarea) { width:100%; color:inherit; background:#211a2b; border:1px solid var(--invoke-line); border-radius:.4rem; padding:.55rem .65rem; font:inherit; }
+#invoke-sim textarea { resize:vertical; }
+.invoke-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.65rem; margin-bottom:.7rem; }
+.invoke-stage { display:grid; gap:.7rem; padding:clamp(.8rem,4vw,1.45rem); border:1px solid var(--invoke-line); border-radius:.85rem; background:radial-gradient(ellipse at 50% 34%,#705765 0%,#3d2e50 37%,#201831 78%); }
+.invoke-feature { min-height:9rem; display:grid; place-items:center; background:radial-gradient(circle at center,#f5cf9d48,transparent 60%); }
+.invoke-feature::before { content:""; grid-area:1/1; width:6rem; height:6rem; transform:rotate(45deg); border:1px solid #edc593b0; box-shadow:0 0 2rem #edb9ae36,inset 0 0 1.5rem #edb9ae36; border-radius:1rem; }
+.invoke-feature img { grid-area:1/1; width:7rem; height:7rem; object-fit:cover; border-radius:.75rem; border:1px solid #f3d7a0; z-index:1; }
+.invoke-note { color:#e3cfdf; font-size:.88rem; margin:.23rem 0; }
+.invoke-balance { font-weight:700; font-variant-numeric:tabular-nums; }
+.invoke-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+#invoke-sim button:disabled { opacity:.5; cursor:default; }
+#invoke-status:empty { display:none; }
+#invoke-results { list-style:none; padding:0; margin:.6rem 0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5rem; }
+.invoke-card { overflow-wrap:anywhere; display:grid; align-content:start; justify-items:center; gap:.32rem; padding:.5rem .22rem; text-align:center; font-size:.86rem; border-radius:.5rem; border:1px solid var(--line); background:#342941; animation:invoke-reveal .34s both; }
+.invoke-card[data-rarity="SR"] { border-color:#f3d7a0; background:#553854; }
+.invoke-card[data-rarity="SR"] small { color:#ffe6b1; }
+.invoke-card img { width:3.4rem; height:3.4rem; object-fit:cover; border-radius:.35rem; }
+#invoke-rates ul,#invoke-history ul { margin:.35rem 0; padding:0; list-style:none; }
+#invoke-rates li,#invoke-history li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem; padding:.22rem 0; border-bottom:1px solid var(--line); }
+@keyframes invoke-reveal { from { opacity:.15; transform:translateY(.6rem) scale(.95); } to { opacity:1; transform:none; } }
+@media(max-width:390px) { #invoke-results { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(prefers-reduced-motion:reduce) { .invoke-card { animation:none; } }
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -829,14 +859,48 @@
     </section>
 
     <section id="gacha" data-view="gacha" data-title="ガチャ" aria-labelledby="gacha-title">
-      <h1 id="gacha-title" tabindex="-1">ガチャ</h1>
-      <p><a class="tile quick-tile" href="#reruns"><strong>復刻待ち日数一覧</strong><small>前回から何日経ったかをキャラごとに確認</small></a></p>
-      <div class="pending">
-        <h2>今後追加予定のガチャ機能</h2>
-        <ul>
-          <li>開催履歴・初登場一覧</li>
-          <li>必要ダイヤの目安</li>
-        </ul>
+      <h1 id="gacha-title" tabindex="-1">ガチャシミュレーター</h1>
+      <p><a href="#reruns">復刻待ち日数一覧 →</a></p>
+      <div id="invoke-sim" class="panel">
+        <details class="invoke-wallet">
+          <summary>所持ダイヤ・ガチャ券を設定</summary>
+          <div id="invoke-inventory" class="invoke-grid"></div>
+        </details>
+        <div class="invoke-stage">
+          <label>ガチャ<select id="invoke-banner"></select></label>
+          <div id="invoke-feature" class="invoke-feature" aria-hidden="true"></div>
+          <p id="invoke-reference" class="invoke-note"></p>
+          <p id="invoke-balance" class="invoke-balance"></p>
+          <label>消費するアイテム<select id="invoke-payment"></select></label>
+          <label id="invoke-pity-wrap" hidden>現在の未排出回数<input id="invoke-pity" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+          <div class="invoke-actions">
+            <button type="button" class="primary" data-invoke-draw="1">1回引く</button>
+            <button type="button" class="primary" data-invoke-draw="10">10回引く</button>
+          </div>
+        </div>
+        <details id="invoke-custom" hidden>
+          <summary>提供割合・消費の入力</summary>
+          <div class="invoke-grid">
+            <label>対応するガチャ券<select id="invoke-ticket"></select></label>
+            <label>1回分のダイヤ（0で券のみ）<input id="invoke-price" type="number" min="0" step="1" value="300"></label>
+            <label>対象キャラの確定回数（0でなし）<input id="invoke-guarantee" type="number" min="0" max="10000" step="1" value="0"></label>
+          </div>
+          <label>提供割合<textarea id="invoke-input" rows="7" spellcheck="false" placeholder="名前｜レア度｜個数｜確率%"></textarea></label>
+          <p class="invoke-note">1行に1種類を「名前｜SR・R・N・素材のいずれか｜個数｜確率%」で入力。確定がある場合は対象キャラを先頭に。途中から提供割合が変わる場合は、完全な表を「@57」のように回数を指定して追記できます。</p>
+          <button id="invoke-apply" type="button">提供割合を反映</button>
+        </details>
+        <p id="invoke-status" role="status" aria-live="polite"></p>
+        <section id="invoke-results-wrap" aria-labelledby="invoke-result-title" hidden>
+          <h2 id="invoke-result-title">ガチャ結果</h2>
+          <ol id="invoke-results"></ol>
+        </section>
+        <details>
+          <summary>提供割合</summary><div id="invoke-rates"></div>
+        </details>
+        <details>
+          <summary>獲得履歴</summary><div id="invoke-history"></div>
+        </details>
+        <p class="invoke-note">公開表のプリセットは韓国公式の掲載データです。表にない補正は反映されません。日本版の開催中ガチャやセレクトリストは「提供割合を入力」で設定できます。<a href="https://mememori-game.com/kr/probability/" target="_blank" rel="noopener noreferrer">公式提供割合</a></p>
       </div>
     </section>
 
@@ -3375,5 +3439,297 @@ window.MementoGuild = (() => {
   </script>
   <script src="site-i18n.js?v=20261218-turn-order-planner"></script>
   <script src="guide-tools.js?v=20261219-official" defer></script>
+<script id="invoke-data" type="application/json">[{"id":"platinum","name":"プラチナガチャ","ticket":"platinum","pity":0,"date":"","price":300,"rows":[{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.2130"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.1000"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.1000"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"blue","name":"属性ガチャ・藍","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ロキ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"アイリス","rarity":"R","qty":1,"rate":"14.5900"},{"name":"イリア","rarity":"R","qty":1,"rate":"14.5900"},{"name":"モニカ","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"red","name":"属性ガチャ・紅","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"14.5900"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"green","name":"属性ガチャ・翠","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"リブラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ザラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"シズ","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"yellow","name":"属性ガチャ・黄","ticket":"element","pity":0,"date":"","price":0,"rows":[{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.8920"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"14.5900"},{"name":"スクルド","rarity":"R","qty":1,"rate":"14.5900"},{"name":"ガルム","rarity":"N","qty":1,"rate":"51.7700"}],"shared":true},{"id":"kaguya","name":"ピックアップ・カグヤ","ticket":"","pity":100,"date":"2025/2/21〜3/7","price":300,"rows":[{"name":"カグヤ","rarity":"SR","qty":1,"rate":"1.2600"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1530"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"shizu","name":"ピックアップ・雪花シズ","ticket":"","pity":100,"date":"2025/2/14〜2/28","price":300,"rows":[{"name":"[雪花の誓い]シズ","rarity":"SR","qty":1,"rate":"1.3700"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true},{"id":"claudia","name":"ピックアップ・クラウディア","ticket":"","pity":100,"date":"2025/2/14〜2/28","price":300,"rows":[{"name":"クラウディア","rarity":"SR","qty":1,"rate":"1.3700"},{"name":"モーザ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フローレンス","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フェンリル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アムレート","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ソルティーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ディアン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"リーン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アモール","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"フレイシア","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"サブリナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"メルティーユ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ニーナ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"コルディ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"マーリン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"アイビー","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"プリマヴェーラ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"オリヴィエ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ハトホル","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"トロポン","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ミミ","rarity":"SR","qty":1,"rate":"0.1475"},{"name":"ナターシャ","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ルナリンド","rarity":"SR","qty":1,"rate":"0.0700"},{"name":"ロキ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アイリス","rarity":"R","qty":1,"rate":"3.6475"},{"name":"イリア","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ペトラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"テオドラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"アリアンロッド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"リブラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ロザリー","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ザラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"ソテイラ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"チェルナ","rarity":"R","qty":1,"rate":"3.6475"},{"name":"スクルド","rarity":"R","qty":1,"rate":"3.6475"},{"name":"モニカ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シャーロット","rarity":"N","qty":1,"rate":"12.9425"},{"name":"シズ","rarity":"N","qty":1,"rate":"12.9425"},{"name":"ガルム","rarity":"N","qty":1,"rate":"12.9425"}],"shared":true}]</script>
+<script>
+(() => {
+  const byId = id => document.getElementById('invoke-' + id);
+  const root = byId('sim');
+  if (!root) return;
+  const presets = JSON.parse(byId('data').textContent);
+  const currencies = { diamonds:'ダイヤ', platinum:'プラチナガチャ券', element:'属性ガチャ券', pickup:'ピックアップ用ガチャ券', fate:'運命ガチャ券', star:'星の導きガチャ券', lantern:'灯影ガチャ券', gear:'武具ガチャ券', other:'その他のガチャ券' };
+  const scale = 1000000;
+  const numbers = new Intl.NumberFormat('ja-JP');
+  const storageKey = 'memento-invoke-simulation-v1';
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { saved = {}; }
+  if (!saved || typeof saved !== 'object') saved = {};
+  const wallet = Object.fromEntries(Object.keys(currencies).map(k => [k, Number.isSafeInteger(saved.wallet?.[k]) && saved.wallet[k] >= 0 ? saved.wallet[k] : 0]));
+  const misses = saved.misses || {};
+  const history = Array.isArray(saved.history) ? saved.history.slice(0, 20) : [];
+  const banners = new Map(presets.map(p => [p.id, p]));
+  const banner = byId('banner');
+  const payment = byId('payment');
+  const ticket = byId('ticket');
+  const pity = byId('pity');
+  const status = byId('status');
+  const amounts = {};
+  const stage = byId('feature');
+  const buttons = [...root.querySelectorAll('[data-invoke-draw]')];
+  const portraits = new Map((window.MementoRoster?.catalog || []).map(([, name, title, image]) => [title ? '[' + title + ']' + name : name, image]));
+  const rewards = new Map([[20,'未鑑定のルーンLv3'],[50,'未鑑定のルーンLv5・Lv3'],[100,'キャラコイン×60,000'],[120,'未鑑定のルーンLv3'],[150,'未鑑定のルーンLv5・Lv3'],[200,'キャラコイン×60,000'],[220,'未鑑定のルーンLv3'],[250,'未鑑定のルーンLv5・Lv3'],[300,'魔女の招待状']]);
+  let bonusCount = Number.isInteger(saved.bonusCount) && saved.bonusCount >= 0 && saved.bonusCount < 300 ? saved.bonusCount : 0;
+
+  function integer(input) {
+    if (input.value === '') return 0;
+    const value = input.valueAsNumber;
+    if (!input.checkValidity() || !Number.isSafeInteger(value)) throw new Error('半角の整数で入力してください。');
+    return value;
+  }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify({ wallet, misses, selected: banner.value, history, bonusCount, custom: banners.get('custom') })); } catch {}
+  }
+
+  function parseCustom(text) {
+    const groups = [];
+    let group = { from:1, rows:[], sum:0 };
+    groups.push(group);
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const marker = line.match(/^@(\d+)$/);
+      if (marker) {
+        const from = Number(marker[1]);
+        if (from <= group.from || from > 10000) throw new Error('提供割合の切り替え回数を昇順で入力してください。');
+        group = { from, rows:[], sum:0 };
+        groups.push(group);
+        continue;
+      }
+      const fields = line.split(/[|｜\t]/).map(s => s.trim());
+      if (fields.length !== 4) throw new Error('1行に名前・レア度・個数・確率を入力してください。');
+      const [name, rarity, count, percent] = fields;
+      const normalized = percent.normalize('NFKC').replace(/%$/, '');
+      const qty = Number(count.normalize('NFKC'));
+      if (!name || !['SR','R','N','素材'].includes(rarity) || !Number.isSafeInteger(qty) || qty < 1 || qty > 100000000 ||
+          !/^\d{1,3}(?:\.\d{1,4})?$/.test(normalized)) throw new Error('項目名、レア度、個数、確率を確認してください。確率は小数第4位まで入力できます。');
+      const weight = Math.round(Number(normalized) * 10000);
+      if (weight <= 0 || weight > scale) throw new Error('確率は0%より大きく100%以下で入力してください。');
+      group.sum += weight;
+      group.rows.push({ name, rarity, qty, rate:normalized });
+    }
+    if (groups.some(t => Math.abs(t.sum - scale) > Math.floor(t.rows.length / 2))) {
+      throw new Error('各提供割合の合計を100%にしてください。');
+    }
+    return groups;
+  }
+
+  function labelFor(entry) { return entry.qty > 1 ? entry.name + ' ×' + numbers.format(entry.qty) : entry.name; }
+
+  function imageFor(name) {
+    const url = portraits.get(name);
+    if (!url) return null;
+    const image = document.createElement('img');
+    image.src = url;
+    image.alt = '';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => image.remove(), { once:true });
+    return image;
+  }
+
+  function listInto(target, items) {
+    const ul = document.createElement('ul');
+    for (const [left, right] of items) {
+      const li = document.createElement('li');
+      const title = document.createElement('span');
+      title.textContent = left;
+      const value = document.createElement('span');
+      value.textContent = right;
+      li.append(title, value);
+      ul.append(li);
+    }
+    target.replaceChildren(ul);
+  }
+
+  function groupFor(config, attempt) {
+    return config.groups ? config.groups.findLast(t => t.from <= attempt) : { rows:config.rows, sum:scale };
+  }
+
+  function renderHistory() {
+    if (!history.length) { byId('history').textContent = 'まだ引いていません。'; return; }
+    listInto(byId('history'), history.map(batch => [batch.name + ' · ' + batch.count + '回', batch.summary]));
+  }
+
+  function refresh() {
+    const config = banners.get(banner.value);
+    const unit = payment.value === 'diamonds' ? config?.price : 1;
+    const invalid = Object.values(amounts).some(input => { try { integer(input); return false; } catch { return true; } });
+    const selected = currencies[payment.value];
+    byId('balance').textContent = 'ダイヤ ' + numbers.format(wallet.diamonds) + (config?.ticket ? ' ／ ' + currencies[config.ticket] + ' ' + numbers.format(wallet[config.ticket]) : '');
+    for (const button of buttons) {
+      const count = Number(button.dataset.invokeDraw);
+      const cost = count * unit;
+      button.textContent = count + '回引く' + (config && selected ? ' · ' + numbers.format(cost) + (payment.value === 'diamonds' ? 'ダイヤ' : '枚') : '');
+      button.disabled = !config || !selected || invalid || wallet[payment.value] < cost;
+    }
+    if (!config) return;
+    if (config.shared || ['platinum','element','pickup'].includes(config.ticket)) byId('balance').textContent += ' ／ 回数報酬 ' + bonusCount + '/300';
+    const current = Number.isInteger(misses[config.id]) ? misses[config.id] : 0;
+    const rows = groupFor(config, current + 1).rows;
+    const guaranteed = config.pity > 0 && current + 1 === config.pity;
+    const targetName = config.rows[0].name;
+    listInto(byId('rates'), rows.map(item => [labelFor(item), guaranteed ? (item.name === targetName ? '100%' : '0%') : item.rate + '%']));
+  }
+
+  function selectBanner() {
+    const config = banners.get(banner.value);
+    const choices = [];
+    if (config?.ticket) choices.push(new Option(currencies[config.ticket], config.ticket));
+    if (config?.price) choices.push(new Option(currencies.diamonds, 'diamonds'));
+    payment.replaceChildren(...choices);
+    if (config?.ticket && wallet[config.ticket] === 0 && config.price) payment.value = 'diamonds';
+    payment.disabled = !choices.length;
+    byId('custom').hidden = banner.value !== 'custom';
+    if (banner.value === 'custom' && !config) byId('custom').open = true;
+    byId('pity-wrap').hidden = !config?.pity;
+    pity.max = Math.max(0, (config?.pity || 1) - 1);
+    pity.value = String(misses[banner.value] || 0);
+    stage.replaceChildren();
+    if (config?.pity) {
+      const image = imageFor(config.rows[0].name);
+      if (image) stage.append(image);
+    }
+    byId('reference').textContent = banner.value === 'custom' ? '入力した提供割合を使用' :
+      '韓国公式の公開表' + (config.date ? ' · ' + config.date + '開催分' : ' · 掲載時点のラインナップ');
+    byId('results-wrap').hidden = true;
+    status.textContent = '';
+    if (!config) byId('rates').textContent = '提供割合を入力してください。';
+    refresh();
+    persist();
+  }
+
+  function sample(table) {
+    const uint = new Uint32Array(1);
+    const range = Math.floor(4294967296 / table.sum) * table.sum;
+    do { crypto.getRandomValues(uint); } while (uint[0] >= range);
+    let value = uint[0] % table.sum;
+    for (const row of table.rows) {
+      value -= Math.round(Number(row.rate) * 10000);
+      if (value < 0) return row;
+    }
+    throw new Error('提供割合を確認してください。');
+  }
+
+  function draw(count) {
+    try {
+      const config = banners.get(banner.value);
+      const asset = payment.value;
+      if (!config || !asset || ![config.ticket, 'diamonds'].includes(asset)) return;
+      const unit = asset === 'diamonds' ? config.price : 1;
+      const cost = unit * count;
+      const available = integer(amounts[asset]);
+      if (!unit || available < cost) throw new Error('所持数が足りません。');
+      let streak = config.pity ? integer(pity) : (misses[config.id] || 0);
+      let wonDiamonds = 0;
+      const draws = [];
+      const bonuses = [];
+      const target = config.rows[0];
+      for (let i = 0; i < count; i += 1) {
+        const guaranteed = config.pity > 0 && streak + 1 === config.pity;
+        const entry = guaranteed ? target : sample(groupFor(config, streak + 1));
+        if (config.pity || config.groups?.length > 1) streak = entry.name === target.name ? 0 : Math.min(streak + 1, 10000);
+        if (entry.name === 'ダイヤ' && entry.rarity === '素材') wonDiamonds += entry.qty;
+        draws.push({ entry, guaranteed });
+      }
+      const finalDiamonds = wallet.diamonds - (asset === 'diamonds' ? cost : 0) + wonDiamonds;
+      if (!Number.isSafeInteger(finalDiamonds)) throw new Error('ダイヤの所持数が上限を超えます。');
+      wallet[asset] = available - cost;
+      wallet.diamonds = finalDiamonds;
+      amounts[asset].value = wallet[asset];
+      amounts.diamonds.value = wallet.diamonds;
+      misses[config.id] = streak;
+      if (config.pity) pity.value = streak;
+      if (config.shared || ['platinum','element','pickup'].includes(config.ticket)) {
+        for (let i = 0; i < count; i += 1) {
+          bonusCount += 1;
+          if (rewards.has(bonusCount)) bonuses.push(rewards.get(bonusCount));
+          if (bonusCount === 300) bonusCount = 0;
+        }
+      }
+      const counts = new Map();
+      const cards = draws.map(({entry, guaranteed}, i) => {
+        const name = labelFor(entry);
+        counts.set(name, (counts.get(name) || 0) + 1);
+        const card = document.createElement('li');
+        card.className = 'invoke-card';
+        card.dataset.rarity = entry.rarity;
+        card.style.animationDelay = i * 32 + 'ms';
+        const rarity = document.createElement('small');
+        rarity.textContent = entry.rarity + (guaranteed ? '・確定' : '');
+        const image = imageFor(entry.name);
+        card.append(rarity, ...(image ? [image] : []), name);
+        return card;
+      });
+      byId('results').replaceChildren(...cards);
+      byId('results-wrap').hidden = false;
+      status.textContent = count + '回引きました。' + (bonuses.length ? ' 回数報酬：' + bonuses.join('、') : '');
+      history.unshift({ name:config.name, count, summary:[...counts].map(([name, n]) => name + (n > 1 ? ' (' + n + '回)' : '')).concat(bonuses.map(name => '回数報酬 ' + name)).join('、') });
+      history.splice(20);
+      refresh();
+      renderHistory();
+      persist();
+    } catch (error) { status.textContent = error.message; }
+  }
+
+  for (const [key, labelText] of Object.entries(currencies)) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = '1';
+    input.inputMode = 'numeric';
+    input.value = wallet[key];
+    amounts[key] = input;
+    if (key !== 'diamonds') ticket.add(new Option(labelText, key));
+    input.addEventListener('input', () => {
+      try { wallet[key] = integer(input); input.removeAttribute('aria-invalid'); persist(); }
+      catch { input.setAttribute('aria-invalid', 'true'); }
+      refresh();
+    });
+    label.append(labelText, input);
+    byId('inventory').append(label);
+  }
+  ticket.add(new Option('なし（ダイヤのみ）', 'none'), 0);
+  for (const p of presets) banner.add(new Option(p.name, p.id));
+  banner.add(new Option('提供割合を入力', 'custom'));
+  if (saved.custom?.id === 'custom' && Array.isArray(saved.custom.rows)) {
+    banners.set('custom', saved.custom);
+    ticket.value = saved.custom.ticket || 'none';
+    byId('price').value = saved.custom.price;
+    byId('guarantee').value = saved.custom.pity;
+    byId('input').value = saved.custom.text || '';
+  } else ticket.value = 'other';
+  if ([...banner.options].some(o => o.value === saved.selected)) banner.value = saved.selected;
+  byId('apply').addEventListener('click', () => {
+    try {
+      const source = byId('input').value;
+      const groups = parseCustom(source);
+      const price = integer(byId('price'));
+      const limit = integer(byId('guarantee'));
+      const currency = ticket.value === 'none' ? '' : ticket.value;
+      if (!currency && !price) throw new Error('ダイヤまたは対応するガチャ券を設定してください。');
+      const rows = groups[0].rows;
+      if ((limit || groups.length > 1) && (rows[0].rarity !== 'SR' || groups.some(t => t.rows.filter(r => r.name === rows[0].name).length !== 1))) {
+        throw new Error('対象SRを先頭に置き、すべての提供割合表に1行ずつ入れてください。');
+      }
+      if (limit && groups.at(-1).from >= limit) throw new Error('提供割合を切り替える回数は確定回数より前に設定してください。');
+      const previous = banners.get('custom');
+      if (!previous || previous.text !== source || previous.pity !== limit) misses.custom = 0;
+      banners.set('custom', { id:'custom', name:'入力したガチャ', rows, groups, price, ticket:currency, pity:limit, text:source });
+      selectBanner();
+      status.textContent = '提供割合を反映しました。';
+    } catch (error) { status.textContent = error.message; }
+  });
+  pity.addEventListener('input', () => {
+    try { misses[banner.value] = integer(pity); refresh(); persist(); } catch {}
+  });
+  banner.addEventListener('change', selectBanner);
+  payment.addEventListener('change', refresh);
+  for (const button of buttons) button.addEventListener('click', () => draw(Number(button.dataset.invokeDraw)));
+  byId('inventory').closest('details').open = Object.values(wallet).every(qty => qty === 0);
+  selectBanner();
+  renderHistory();
+})();
+</script>
 </body>
 </html>
