@@ -151,7 +151,6 @@
     function selectRegion() {
       const base = Number(region.value);
       select.replaceChildren(new Option("選択してください", ""));
-      input.placeholder = base === 1000 ? "例 154" : "例 1";
       for (const [id, group] of groups) {
         if (group.worldIds.some(world => world >= base && world < base + 1000)) {
           select.add(new Option(groupName(group), id));
