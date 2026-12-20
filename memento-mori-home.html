@@ -634,62 +634,6 @@
     .language-controls select { font:inherit; font-size:.85rem; max-width:100%; padding:6px 8px; border:1px solid var(--line,#ccc); border-radius:6px; background:var(--surface,#2b2636); color:var(--text,#222); }
     .language-controls small { flex-basis:100%; text-align:right; opacity:.75; font-size:.72rem; }
     @media(max-width:600px) { .language-controls { width:100%; justify-content:flex-start; } .language-controls small { text-align:left; } }
-
-/* Keep the draw controls and the latest rewards in the same workspace. */
-body[data-page="gacha"] .site-header .wrap { min-height:2.75rem; gap:.25rem .5rem; }
-body[data-page="gacha"] .language-controls label,
-body[data-page="gacha"] .language-controls small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-body[data-page="gacha"] .site-header .brand { font-size:.86rem; }
-body[data-page="gacha"] .language-controls select { padding:3px 5px; font-size:.78rem; }
-body[data-page="gacha"] main { width:min(calc(100% - 1rem),61rem); padding-block:.45rem calc(var(--nav-height) + var(--safe-bottom) + .5rem); min-height:0; }
-body[data-page="gacha"] .site-footer { display:none; }
-body[data-page="gacha"] { --nav-height:2.8rem; }
-.invoke-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .7rem; margin-bottom:.4rem; }
-#gacha-title { font-size:clamp(1.15rem,4.8vw,1.6rem); }
-#invoke-sim { margin-top:0; padding:.45rem; gap:.4rem; font-size:.84rem; line-height:1.25; }
-.invoke-overview { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .55rem; }
-#invoke-total-title { font-size:.8rem; }
-.invoke-totals { display:flex; flex-wrap:wrap; gap:.2rem .65rem; margin:0; }
-.invoke-totals > div { display:flex; align-items:baseline; gap:.3rem; padding:0; border:0; }
-.invoke-totals dt { font-size:.72rem; }
-.invoke-totals dd { font-size:1rem; }
-.invoke-play { display:grid; gap:.4rem; align-items:start; }
-.invoke-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.32rem .4rem; padding:.4rem; }
-.invoke-stage > :is(label,div,p) { margin:0; }
-.invoke-stage > label:first-child, #invoke-target-fields, .invoke-actions { grid-column:1/-1; }
-#invoke-target-fields { grid-template-columns:minmax(0,1fr) auto; gap:.3rem; align-items:end; }
-#invoke-feature { min-height:0; padding:0; background:none; }
-#invoke-feature::before, #invoke-feature:empty { display:none; }
-#invoke-feature img { width:2.05rem; height:2.05rem; border-radius:.3rem; }
-#invoke-sim .invoke-stage :is(input,select) { display:block; margin-top:.14rem; padding:.21rem .28rem; font-size:max(16px,1em); min-height:1.85rem; }
-#invoke-sim button { min-height:2rem; padding:.3rem .45rem; font-size:.82rem; line-height:1.13; }
-.invoke-stage .invoke-note { font-size:.71rem; }
-#invoke-status { margin:.18rem 0 .25rem; font-size:.74rem; }
-#invoke-result-title { font-size:.89rem; }
-#invoke-results { grid-template-columns:repeat(5,minmax(0,1fr)); gap:.22rem; margin:.24rem 0; }
-.invoke-card { position:relative; padding:.19rem .1rem; gap:.11rem; font-size:.68rem; line-height:1.15; }
-.invoke-card > :is(.invoke-item-icon,img) { width:min(100%,clamp(1.4rem,6svh,2.55rem)); height:auto; aspect-ratio:1; }
-.invoke-card > small { font-size:.62rem; }
-.invoke-item-name { line-height:1.15; }
-.invoke-item-quantity { font-size:.68rem; }
-#invoke-options { color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:.75rem; width:min(calc(100% - 1rem),42rem); max-height:85dvh; padding:.75rem; overscroll-behavior:contain; }
-#invoke-options::backdrop { background:#100b18b8; }
-.invoke-option-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.5rem; }
-#invoke-options details + details, #invoke-options details + p { margin-top:.45rem; }
-.invoke-related { display:flex; flex-wrap:wrap; gap:.35rem .7rem; }
-@media (min-width:48rem) {
-  #invoke-sim { padding:.7rem; }
-  .invoke-play { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:.7rem; }
-  .invoke-stage { padding:.65rem; gap:.5rem; }
-  #invoke-results { gap:.4rem; }
-  .invoke-card { padding:.4rem .23rem; font-size:.77rem; }
-  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,3rem); }
-}
-@media (max-width:47.99rem) and (max-height:620px) {
-  #invoke-feature { display:none; }
-  #invoke-target-fields { grid-template-columns:minmax(0,1fr); }
-  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,1.6rem); }
-}
   </style>
 
   <style>
@@ -780,8 +724,64 @@ body[data-page="gacha"] { --nav-height:2.8rem; }
 #invoke-rates ul,#invoke-history ul { margin:.35rem 0; padding:0; list-style:none; }
 #invoke-rates li,#invoke-history li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem; padding:.22rem 0; border-bottom:1px solid var(--line); }
 @keyframes invoke-reveal { from { opacity:.15; transform:translateY(.6rem) scale(.95); } to { opacity:1; transform:none; } }
-@media(max-width:390px) { #invoke-results { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { .invoke-card { animation:none; } }
+
+/* Keep the draw controls and the latest rewards in the same workspace. */
+body[data-page="gacha"] .site-header .wrap { min-height:2.75rem; gap:.25rem .5rem; }
+body[data-page="gacha"] .language-controls label,
+body[data-page="gacha"] .language-controls small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+body[data-page="gacha"] .site-header .brand { font-size:.86rem; }
+body[data-page="gacha"] .language-controls select { padding:3px 5px; font-size:.78rem; }
+body[data-page="gacha"] main { width:min(calc(100% - 1rem),61rem); padding-block:.45rem calc(var(--nav-height) + var(--safe-bottom) + .5rem); min-height:0; }
+body[data-page="gacha"] .site-footer { display:none; }
+body[data-page="gacha"] { --nav-height:2.8rem; }
+.invoke-heading > button { min-height:2rem; padding:.25rem .45rem; font-size:.76rem; }
+.invoke-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .7rem; margin-bottom:.4rem; }
+#gacha-title { font-size:clamp(1.15rem,4.8vw,1.6rem); }
+#invoke-sim { margin-top:0; padding:.45rem; gap:.4rem; font-size:.84rem; line-height:1.25; }
+.invoke-overview { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .55rem; }
+#invoke-total-title { font-size:.8rem; }
+.invoke-totals { display:flex; flex-wrap:wrap; gap:.2rem .65rem; margin:0; }
+.invoke-totals > div { display:flex; align-items:baseline; gap:.3rem; padding:0; border:0; }
+.invoke-totals dt { font-size:.72rem; }
+.invoke-totals dd { font-size:1rem; }
+.invoke-play { display:grid; gap:.4rem; align-items:start; }
+.invoke-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.32rem .4rem; padding:.4rem; }
+.invoke-stage > :is(label,div,p) { margin:0; }
+.invoke-stage > label:first-child, #invoke-target-fields, .invoke-actions { grid-column:1/-1; }
+#invoke-target-fields { grid-template-columns:minmax(0,1fr) auto; gap:.3rem; align-items:end; }
+#invoke-feature { min-height:0; padding:0; background:none; }
+#invoke-feature::before, #invoke-feature:empty { display:none; }
+#invoke-feature img { width:2.05rem; height:2.05rem; border-radius:.3rem; }
+#invoke-sim .invoke-stage :is(input,select) { display:block; margin-top:.14rem; padding:.21rem .28rem; font-size:max(16px,1em); min-height:1.85rem; }
+#invoke-sim button { min-height:2rem; padding:.3rem .45rem; font-size:.82rem; line-height:1.13; }
+.invoke-stage .invoke-note { font-size:.71rem; }
+#invoke-status { margin:.18rem 0 .25rem; font-size:.74rem; }
+#invoke-result-title { font-size:.89rem; }
+#invoke-results { grid-template-columns:repeat(5,minmax(0,1fr)); gap:.22rem; margin:.24rem 0; }
+.invoke-card { position:relative; padding:.19rem .1rem; gap:.11rem; font-size:.68rem; line-height:1.15; }
+.invoke-card > :is(.invoke-item-icon,img) { width:min(100%,clamp(1.4rem,6svh,2.55rem)); height:auto; aspect-ratio:1; }
+.invoke-card > small { font-size:.62rem; }
+.invoke-item-name { line-height:1.15; }
+.invoke-item-quantity { font-size:.68rem; }
+#invoke-options { color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:.75rem; width:min(calc(100% - 1rem),42rem); max-height:85dvh; padding:.75rem; overscroll-behavior:contain; }
+#invoke-options::backdrop { background:#100b18b8; }
+.invoke-option-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.5rem; }
+#invoke-options details + details, #invoke-options details + p { margin-top:.45rem; }
+.invoke-related { display:flex; flex-wrap:wrap; gap:.35rem .7rem; }
+@media (min-width:48rem) {
+  #invoke-sim { padding:.7rem; }
+  .invoke-play { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:.7rem; }
+  .invoke-stage { padding:.65rem; gap:.5rem; }
+  #invoke-results { gap:.4rem; }
+  .invoke-card { padding:.4rem .23rem; font-size:.77rem; }
+  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,3rem); }
+}
+@media (max-width:47.99rem) and (max-height:620px) {
+  #invoke-feature { display:none; }
+  #invoke-target-fields { grid-template-columns:minmax(0,1fr); }
+  .invoke-card > :is(.invoke-item-icon,img) { width:min(100%,1.6rem); }
+}
 </style>
 </head>
 <body>
