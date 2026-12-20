@@ -3561,6 +3561,8 @@ window.MementoGuild = (() => {
   ]);
   const gameItemIcons = new Map([
     ['ダイヤ', 'https://api.tamamo.dev/Generate/ItemIcon?id=1&type=1&count=1'],
+    ['ルーンチケット', '4_13'],
+    ['未鑑定ルーンLv3', 'https://api.tamamo.dev/Generate/ItemIcon?id=6&type=17'],
     ['強化水', '1_12'], ['強化秘薬', '2_12'], ['魔装香油', '1_15'], ['魔水晶', '1_13'],
     ['サンダルフォンの巻物', '13_17'], ['サンダルフォンの魔書', '14_17'],
     ['アスタロトの巻物', '15_17'], ['アスタロトの魔書', '16_17'],
@@ -3571,6 +3573,16 @@ window.MementoGuild = (() => {
     ['経験珠（24時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=10&type=10'],
     ['潜在宝珠（2時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=12&type=10'],
     ['潜在宝珠（8時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=14&type=10']
+  ]);
+  const suppliedRewardIcons = new Map([
+    ['魔女の手紙（R・翠）', ['gacha-letter-r-green.jpg']],
+    ['魔女の手紙（R・黄）', ['gacha-letter-r-yellow.jpg']],
+    // Source image dimensions and the square icon region, in pixels.
+    ['魔女の手紙（SR・藍）', ['gacha-letters-sr.jpg', 561, 547, 31, 17, 97]],
+    ['魔女の手紙（SR・紅）', ['gacha-letters-sr.jpg', 561, 547, 31, 150, 97]],
+    ['魔女の手紙（SR・翠）', ['gacha-letters-sr.jpg', 561, 547, 31, 284, 97]],
+    ['魔女の手紙（SR・黄）', ['gacha-letters-sr.jpg', 561, 547, 31, 418, 97]],
+    ['経験珠（6時間）', ['gacha-exp-6h.jpg', 437, 174, 13, 32, 96]]
   ]);
   const letterTones = { 藍:'blue', 紅:'red', 翠:'green', 黄:'gold' };
   function rewardIcon(name) {
@@ -3586,13 +3598,27 @@ window.MementoGuild = (() => {
     art.className = 'invoke-item-art';
     frame.append(art);
     const icon = gameItemIcons.get(name);
-    if (icon) {
+    const supplied = suppliedRewardIcons.get(name);
+    if (icon || supplied) {
       const image = document.createElement('img');
       image.className = 'invoke-game-item-image';
       image.alt = '';
       image.decoding = 'async';
       image.addEventListener('load', () => frame.replaceChildren(image), { once:true });
-      image.src = icon.startsWith('https://') ? icon : 'https://tamamo.dev/assets/ItemIcon/' + icon + '.webp';
+      if (supplied) {
+        const [url, width, height, x, y, size] = supplied;
+        if (size) {
+          frame.style.overflow = 'hidden';
+          Object.assign(image.style, {
+            width: (100 * width / size) + '%', height: (100 * height / size) + '%',
+            left: (-100 * x / size) + '%', top: (-100 * y / size) + '%',
+            objectFit: 'fill', borderRadius: '0'
+          });
+        }
+        image.src = url;
+      } else {
+        image.src = icon.startsWith('https://') ? icon : 'https://tamamo.dev/assets/ItemIcon/' + icon + '.webp';
+      }
     }
     return frame;
   }
