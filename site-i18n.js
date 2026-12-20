@@ -276,6 +276,146 @@
       "關閉"
     ]
   });
+  Object.assign(tables, {
+    "進行度で一括検索": [
+      "Find packs by progress",
+      "按进度批量查询",
+      "진행도로 일괄 검색",
+      "依進度批次查詢"
+    ],
+    "クリア済みの章": [
+      "Chapter cleared",
+      "已通关章节",
+      "클리어한 챕터",
+      "已通關章節"
+    ],
+    "無窮の塔のクリア階": [
+      "Tower floor cleared",
+      "无穷之塔已通关层数",
+      "무궁의 탑 클리어 층",
+      "無窮之塔已通關層數"
+    ],
+    "一括検索": [
+      "Find packs",
+      "批量查询",
+      "일괄 검색",
+      "批次查詢"
+    ],
+    "進行度をクリア": [
+      "Clear progress",
+      "清除进度",
+      "진행도 지우기",
+      "清除進度"
+    ],
+    "到達済みをすべて表示": [
+      "Show all reached milestones",
+      "显示所有已达成条件",
+      "달성한 조건 모두 표시",
+      "顯示所有已達成條件"
+    ],
+    "入力した項目ごとに、到達済みの最新パックを表示します。": [
+      "Shows the latest pack you reached for each field you fill in.",
+      "显示每个已填项目中最近达成的礼包。",
+      "입력한 항목마다 가장 최근에 도달한 팩을 표시합니다.",
+      "顯示每個已填項目中最近達成的禮包。"
+    ],
+    "価格帯": [
+      "Price tier",
+      "价格档位",
+      "가격 구간",
+      "價格級距"
+    ],
+    "すべての価格帯": [
+      "All prices",
+      "全部价格",
+      "모든 가격",
+      "所有價格"
+    ],
+    "さらに表示": [
+      "Show more",
+      "显示更多",
+      "더 보기",
+      "顯示更多"
+    ],
+    "隠れ木「ウルトラセール」": [
+      "Tamamo · Ultra Sale Packs",
+      "隐藏之木 · 超值特惠礼包",
+      "타마모 · 울트라 세일 팩",
+      "隱藏之木 · 超值特惠禮包"
+    ],
+    "有償ダイヤ": [
+      "Paid Diamonds",
+      "付费钻石",
+      "유료 다이아",
+      "付費鑽石"
+    ],
+    "プラチナガチャチケット": [
+      "Platinum Invocation Ticket",
+      "白金召唤券",
+      "플래티넘 뽑기 티켓",
+      "白金召喚券"
+    ],
+    "聖天使の神託チケット": [
+      "Invocation of the Seraph’s Prophecy Ticket",
+      "圣天使神谕召唤券",
+      "성천사의 신탁 뽑기 티켓",
+      "聖天使神諭召喚券"
+    ],
+    "禁忌武具ガチャチケット": [
+      "Invocation of the Cursed Ticket",
+      "禁忌武具召唤券",
+      "금기의 무구 뽑기 티켓",
+      "禁忌武具召喚券"
+    ],
+    "育成セット（24時間）": [
+      "Upgrade Set (24h)",
+      "培养套装（24小时）",
+      "육성 세트(24시간)",
+      "培育套組（24小時）"
+    ],
+    "生命樹の雫": [
+      "Tree of Life Droplet",
+      "生命树之露",
+      "생명수의 물방울",
+      "生命樹之露"
+    ],
+    "魔女の秘奥チケット": [
+      "Witch’s Secret Ticket",
+      "魔女秘奥券",
+      "마녀의 비기 티켓",
+      "魔女秘奧券"
+    ],
+    "魔女の手紙（SR・属性選択）": [
+      "Witch’s Letter (SR, Choose Soul)",
+      "魔女的信（SR·属性自选）",
+      "마녀의 편지(SR·속성 선택)",
+      "魔女的信（SR・屬性自選）"
+    ],
+    "魔女の手紙（SR・藍）": [
+      "Witch’s Letter (SR, Azure)",
+      "魔女的信（SR·蓝）",
+      "마녀의 편지(SR·남색)",
+      "魔女的信（SR・藍）"
+    ],
+    "魔女の手紙（SR・紅）": [
+      "Witch’s Letter (SR, Crimson)",
+      "魔女的信（SR·红）",
+      "마녀의 편지(SR·홍색)",
+      "魔女的信（SR・紅）"
+    ],
+    "魔女の手紙（SR・翠）": [
+      "Witch’s Letter (SR, Emerald)",
+      "魔女的信（SR·绿）",
+      "마녀의 편지(SR·녹색)",
+      "魔女的信（SR・翠）"
+    ],
+    "魔女の手紙（SR・黄）": [
+      "Witch’s Letter (SR, Amber)",
+      "魔女的信（SR·黄）",
+      "마녀의 편지(SR·황색)",
+      "魔女的信（SR・黃）"
+    ]
+  });
   const templates = Object.keys(tables).filter(s=>/\{\d+\}/.test(s)).sort((a,b)=>b.replace(/\{\d+\}/g,'').length-a.replace(/\{\d+\}/g,'').length).map(source=>{
     const ids=[];const chunks=source.split(/(\{\d+\})/g);
     const pattern=chunks.map(chunk=>/^\{\d+\}$/.test(chunk)?(ids.push(Number(chunk.slice(1,-1))),(source.endsWith(' W{0}')?'(\\d+)':'([\\s\\S]+?)')):escape(chunk)).join('');
