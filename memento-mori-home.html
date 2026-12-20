@@ -705,6 +705,7 @@
 .invoke-item-icon[data-tone="green"] { --light:#e4ffd7; --mid:#74c194; --dark:#26614d; }
 .invoke-item-icon[data-tone="gold"] { --light:#fff1bb; --mid:#e4b96b; --dark:#8b5636; }
 .invoke-item-icon[data-tone="silver"] { --light:#fff8ed; --mid:#c1aebc; --dark:#65506e; }
+.invoke-card .invoke-game-item-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; border-radius:inherit; }
 .invoke-item-name { line-height:1.35; }
 .invoke-item-quantity { color:#ffe3ac; font-size:.84rem; font-variant-numeric:tabular-nums; line-height:1.15; }
 .invoke-card[data-rarity="SR"] small { color:#ffe6b1; }
@@ -925,6 +926,7 @@
         <section id="invoke-results-wrap" aria-labelledby="invoke-result-title" hidden>
           <h2 id="invoke-result-title">ガチャ結果</h2>
           <ol id="invoke-results"></ol>
+          <p class="invoke-note">アイコン参照 <a href="https://tamamo.dev/Gacha" target="_blank" rel="noopener noreferrer">隠れ木のタマ様</a><br>© Bank of Innovation, Inc.　該当画像の転載・配布等は禁止しております。</p>
         </section>
         <details>
           <summary>提供割合</summary><div id="invoke-rates"></div>
@@ -3557,6 +3559,19 @@ window.MementoGuild = (() => {
     ['アスタロトの巻物', ['scroll','red']], ['アスタロトの魔書', ['book','']],
     ['未鑑定ルーンLv3', ['rune','']]
   ]);
+  const gameItemIcons = new Map([
+    ['ダイヤ', 'https://api.tamamo.dev/Generate/ItemIcon?id=1&type=1&count=1'],
+    ['強化水', '1_12'], ['強化秘薬', '2_12'], ['魔装香油', '1_15'], ['魔水晶', '1_13'],
+    ['サンダルフォンの巻物', '13_17'], ['サンダルフォンの魔書', '14_17'],
+    ['アスタロトの巻物', '15_17'], ['アスタロトの魔書', '16_17'],
+    ['魔女の手紙（R・藍）', '17_17'], ['魔女の手紙（R・紅）', '18_17'],
+    ['ボスチケット', '1_19'], ['無窮の塔チケット', '1_20'],
+    ['ゴールド（6時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=3&type=10'],
+    ['ゴールド（24時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=5&type=10'],
+    ['経験珠（24時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=10&type=10'],
+    ['潜在宝珠（2時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=12&type=10'],
+    ['潜在宝珠（8時間）', 'https://api.tamamo.dev/Generate/ItemIcon?id=14&type=10']
+  ]);
   const letterTones = { 藍:'blue', 紅:'red', 翠:'green', 黄:'gold' };
   function rewardIcon(name) {
     const letter = /^魔女の手紙（(?:SR|R)・([藍紅翠黄])）$/.exec(name);
@@ -3570,6 +3585,15 @@ window.MementoGuild = (() => {
     const art = document.createElement('span');
     art.className = 'invoke-item-art';
     frame.append(art);
+    const icon = gameItemIcons.get(name);
+    if (icon) {
+      const image = document.createElement('img');
+      image.className = 'invoke-game-item-image';
+      image.alt = '';
+      image.decoding = 'async';
+      image.addEventListener('load', () => frame.replaceChildren(image), { once:true });
+      image.src = icon.startsWith('https://') ? icon : 'https://tamamo.dev/assets/ItemIcon/' + icon + '.webp';
+    }
     return frame;
   }
 
