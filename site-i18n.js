@@ -416,6 +416,110 @@
       "魔女的信（SR・黃）"
     ]
   });
+  Object.assign(tables, {
+    "編成の用途": [
+      "Team purpose",
+      "队伍用途",
+      "편성 용도",
+      "隊伍用途"
+    ],
+    "進攻・初戦": [
+      "Opening attack",
+      "进攻·首战",
+      "진공·첫 전투",
+      "進攻・首戰"
+    ],
+    "連戦": [
+      "Consecutive battles",
+      "连续战斗",
+      "연전",
+      "連續戰鬥"
+    ],
+    "拠点防衛": [
+      "Base defense",
+      "据点防守",
+      "거점 방어",
+      "據點防守"
+    ],
+    "スキルの対象と配置を考慮した編成試案": [
+      "Suggested team based on skill targeting and placement",
+      "根据技能目标与站位推荐的队伍",
+      "스킬 대상과 배치를 고려한 편성안",
+      "依技能目標與站位推薦的隊伍"
+    ],
+    "この配置で確認する条件": [
+      "What to check with this placement",
+      "此站位需确认的条件",
+      "이 배치에서 확인할 조건",
+      "此站位需確認的條件"
+    ],
+    "{0}を軸にした編成": [
+      "Team built around {0}",
+      "以{0}为核心的队伍",
+      "{0} 중심 편성",
+      "以{0}為核心的隊伍"
+    ],
+    "{0}の攻撃力を味方で最も高くしてください。凸数や専用武器の段階だけでは対象を確定できません。": [
+      "Give {0} the highest ATK on the team. Ascension and weapon tiers alone cannot identify the target.",
+      "让{0}的攻击力在队伍中最高。仅靠稀有度和专武阶段无法确定目标。",
+      "{0}의 공격력을 아군 중 가장 높게 맞추세요. 성장 단계와 전용 무기 등급만으로는 대상을 확인할 수 없습니다.",
+      "讓{0}的攻擊力在隊伍中最高。僅靠稀有度和專武階段無法確定目標。"
+    ],
+    "マーリンを端に置き、唯一の隣接枠を{0}に使います。": [
+      "Place Merlin at the edge with {0} as her only neighbor.",
+      "让梅林站在边缘，仅与{0}相邻。",
+      "멀린을 가장자리에 배치해 {0}만 인접하도록 하세요.",
+      "讓梅林站在邊緣，僅與{0}相鄰。"
+    ],
+    "フェンリルを{0}に隣接させ、CT短縮を狙います。": [
+      "Place Fenrir beside {0} for cooldown reduction.",
+      "让芬里尔与{0}相邻，以缩短冷却时间。",
+      "펜리르를 {0} 옆에 배치해 쿨타임 감소를 노립니다.",
+      "讓芬里爾與{0}相鄰，以縮短冷卻時間。"
+    ],
+    "メルティーユのCT短縮を生かすには、主力がスキルを使う順番も確認してください。": [
+      "Check when your carry uses its skill so Meltille’s cooldown reduction is effective.",
+      "请核对主力的技能顺序，以利用梅尔蒂尤的冷却缩短。",
+      "멜티유의 쿨타임 감소 효과를 활용하려면 주력 스킬 사용 순서도 확인하세요.",
+      "請核對主力的技能順序，以利用梅爾蒂尤的冷卻縮短。"
+    ],
+    "プリマヴェーラで全体の速度を補います。先手を取れるかは相手と実際の速度で変わります。": [
+      "Primavera boosts team speed. Acting first depends on the opposing team and actual speeds.",
+      "普莉玛维拉提升全队速度。能否先手取决于对手和实际速度。",
+      "프리마베라가 아군 속도를 높입니다. 선공 여부는 상대와 실제 속도에 따라 달라집니다.",
+      "普莉瑪維拉提升全隊速度。能否先手取決於對手和實際速度。"
+    ],
+    "ミミの共鳴は敵の防御力が最高・最低の枠が対象です。狙う敵が対象に入るか確認してください。": [
+      "Mimi’s Resonance links the enemies with the highest and lowest DEF. Check whether it reaches your intended target.",
+      "咪咪的共鸣锁定防御力最高和最低的敌人。请确认是否包含目标。",
+      "미미의 공명은 방어력이 가장 높고 낮은 적에게 적용됩니다. 노리는 적이 포함되는지 확인하세요.",
+      "咪咪的共鳴鎖定防禦力最高和最低的敵人。請確認是否包含目標。"
+    ],
+    "回避と敵のバフ奪取で粘る案です。必中や行動阻害に注意してください。": [
+      "Uses evasion and enemy buff stealing to stay alive. Watch for guaranteed hits and control effects.",
+      "靠闪避和夺取敌方增益维持生存。留意必中特效和行动限制。",
+      "회피와 적 버프 강탈로 버티는 편성입니다. 필중과 행동 방해에 주의하세요.",
+      "靠閃避和奪取敵方增益維持生存。留意必中特效和行動限制。"
+    ],
+    "ベルが行動を続けられるよう、回復・妨害・CT短縮を組み合わせます。": [
+      "Combines healing, disruption and cooldown reduction to keep Belle active.",
+      "结合治疗、干扰和冷却缩短，让贝尔持续行动。",
+      "회복, 방해, 쿨타임 감소를 조합해 벨이 계속 행동할 수 있도록 합니다.",
+      "結合治療、干擾和冷卻縮短，讓貝爾持續行動。"
+    ],
+    "主力の攻撃を通すため、先手・火力補助・行動機会を組み合わせます。": [
+      "Supports the carry with speed, damage support and more chances to act.",
+      "结合速度、火力辅助与行动机会，让主力打出伤害。",
+      "속도, 화력 지원, 행동 기회를 조합해 주력의 공격을 돕습니다.",
+      "結合速度、火力輔助與行動機會，讓主力打出傷害。"
+    ],
+    "最高攻撃力の味方へ回避支援": [
+      "Evasion support for the highest-ATK ally",
+      "为攻击力最高的队友提供闪避",
+      "공격력이 가장 높은 아군에게 회피 지원",
+      "為攻擊力最高的隊友提供閃避"
+    ]
+  });
   const templates = Object.keys(tables).filter(s=>/\{\d+\}/.test(s)).sort((a,b)=>b.replace(/\{\d+\}/g,'').length-a.replace(/\{\d+\}/g,'').length).map(source=>{
     const ids=[];const chunks=source.split(/(\{\d+\})/g);
     const pattern=chunks.map(chunk=>/^\{\d+\}$/.test(chunk)?(ids.push(Number(chunk.slice(1,-1))),(source.endsWith(' W{0}')?'(\\d+)':'([\\s\\S]+?)')):escape(chunk)).join('');
