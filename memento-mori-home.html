@@ -3205,7 +3205,18 @@ window.MementoGuild = (() => {
   const sub='https://note.com/wazu_019/n/n01b2c54bcfa3';
   const equipmentSource='https://note.com/wazu_019/n/n16b19785fd81';
   // These are composition proposals, not observed guild win-rate records.
+  // Tamamo guild composition search, 2026-12-21. Lv425+, main teams only; each row uses the most frequent observed order.
+  const guildCompSearch='https://tamamo.dev/CharacterCompSearch';
+  const observedGuildTeams=[
+    {"names":["コルディ","マーリン","フローレンス","プリマヴェーラ","ルサールカ"],"main":["コルディ","フローレンス"],"uses":180,"note":"コルディに支援を集める組み合わせ案。マーリンの隣接対象など、配置・発動条件を調整してください。"},
+    {"names":["コルディ","マーリン","フローレンス","プリマヴェーラ","ミミ"],"main":["コルディ","フローレンス"],"uses":160,"note":"コルディに支援を集める組み合わせ案。マーリンの隣接対象など、配置・発動条件を調整してください。"},
+    {"names":["ポーラ","フィアー","[聖なる漆黒の輝く星]ステラ","ユルディズ","ミラ"],"main":["[聖なる漆黒の輝く星]ステラ","フィアー"],"uses":120,"note":"翠の耐久支援をまとめる試案。主力への育成・装備集中が必要です。"},
+    {"names":["[サーカスの団長]コルディ","フローレンス","エヴリン","[在りし日の面影]フィアー","メリア"],"main":["[サーカスの団長]コルディ","フローレンス"],"uses":115,"note":"藍の主力に防御支援を集める試案。主力が行動できる速度・耐久を確保してください。"},
+    {"names":["[花束の魔女]ナターシャ","[神呪の魔女]イリア","[魔法のキャンディ]ケルベロス","ルナリンド","パラデア"],"main":["[花束の魔女]ナターシャ","[神呪の魔女]イリア"],"uses":104,"note":"冥の主力を初動支援で守る試案。沈黙の成否と主力の育成が必要です。"},
+    {"names":["ルナリンド","[魔法のキャンディ]ケルベロス","[スペルビアの眷属]エルフリンデ","[花束の魔女]ナターシャ","パラデア"],"main":["[スペルビアの眷属]エルフリンデ","[花束の魔女]ナターシャ"],"uses":82,"note":"冥の主力を初動支援で守る試案。沈黙の成否と主力の育成が必要です。"},
+  ].map(team=>({...team,title:team.main.join(' ／ '),source:guildCompSearch}));
   const models=[
+    ...observedGuildTeams,
     {title:'藍の主力とバリア支援',names:['フローレンス','エヴリン','[在りし日の面影]フィアー','[サーカスの団長]コルディ','ユリーカ'],main:['フローレンス','[サーカスの団長]コルディ'],note:'藍の主力に防御支援を集める試案。主力が行動できる速度・耐久を確保してください。',source:guide},
     {title:'藍の限定アタッカー軸',names:['[湖畔の歌姫]プリマヴェーラ','エヴリン','[在りし日の面影]フィアー','[サーカスの団長]コルディ','シヴィ'],main:['[湖畔の歌姫]プリマヴェーラ','[サーカスの団長]コルディ'],note:'藍属性の支援をまとめる試案。シヴィはS1を使うまで生存が必要です。',source:guide},
     {title:'紅の主力を支える編成',names:['アーティ','モルガナ','ルシール','グィネヴィア','リーベ'],main:['アーティ','モルガナ'],note:'紅の速度・行動阻害支援をまとめる試案。自傷・バフ対象・発動順を確認してください。',source:guide},
@@ -3359,7 +3370,7 @@ window.MementoGuild = (() => {
       if(issues.length){blocked.push({title:m.title,issues});continue;}
       if(variants.length){
         for(const variant of variants)add(variant,m,68+variant.score);
-      }else if(fixed)add({names:m.names},m,100);
+      }else if(fixed)add({names:m.names},m,100+(m.uses?Math.min(8,Math.floor(m.uses/20)):0));
     }
     const candidates=[...candidateByTeam.values()].sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title,'ja'));
     const target=Math.min(answer.count,Math.floor(answer.owned.length/5));
@@ -3594,6 +3605,7 @@ window.MementoGuild = (() => {
         card.append(el('h4','この配置で確認する条件'),checks);
       }
       for(const condition of p.conditions||[])card.append(el('p',condition,'help'));
+      if(p.uses){const a=el('a','tamamo.dev ↗');a.href=p.source;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
       if(p.links)for(const url of p.links){const a=el('a','参考：キャラのスキル');a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
       text.push(`\n第${i+1}パーティ：${p.names.join(' ／ ')}\n${[p.note,...(p.checks||[])].join("\n")}`);
       const details=el('details',undefined,'opponent-detail');details.open=true;details.append(el('summary','キャラ別の専用武器・装備'));
