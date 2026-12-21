@@ -156,6 +156,7 @@
 
     .art-tile strong { align-self: end; line-height: 1.4; }
     .art-tile small { align-self: start; line-height: 1.5; }
+    .art-tile strong:not(:has(+ small)) { grid-row: 1 / 3; align-self: center; }
     .art-tile img {
       display: block;
       grid-area: 1 / 2 / 3 / 3;
@@ -827,10 +828,10 @@ body[data-page="gacha"] { --nav-height:2.8rem; }
         <h2 id="home-tools-title">すぐ使えるツール</h2>
         <ul class="list">
           <li><a class="tile quick-tile art-tile" href="#tools"><strong>行動順チェック</strong><small>スピルン変更前後で、先行ラインを比較</small><img data-art="tools" alt="" decoding="async"></a></li>
-          <li><a class="tile quick-tile" href="#gacha"><strong>ガチャシミュレーター</strong></a></li>
-          <li><a class="tile quick-tile" href="#ultra-sale"><strong>ウルトラセールパック一覧</strong></a></li>
-          <li><a class="tile quick-tile" href="#reruns"><strong>復刻待ち日数一覧</strong><small>前回のガチャからの経過日数</small></a></li>
-          <li><a class="tile quick-tile" href="#grand-border"><strong>グラバト参加ボーダー</strong><small>ワールド別の48位の戦闘力</small></a></li>
+          <li><a class="tile quick-tile art-tile" href="#gacha"><strong>ガチャシミュレーター</strong><img data-art="gacha" alt="" loading="lazy" decoding="async"></a></li>
+          <li><a class="tile quick-tile art-tile" href="#ultra-sale"><strong>ウルトラセールパック一覧</strong><img data-art="ultra-sale" alt="" loading="lazy" decoding="async"></a></li>
+          <li><a class="tile quick-tile art-tile" href="#reruns"><strong>復刻待ち日数一覧</strong><small>前回のガチャからの経過日数</small><img data-art="reruns" alt="" loading="lazy" decoding="async"></a></li>
+          <li><a class="tile quick-tile art-tile" href="#grand-border"><strong>グラバト参加ボーダー</strong><small>ワールド別の48位の戦闘力</small><img data-art="grand-border" alt="" loading="lazy" decoding="async"></a></li>
         </ul>
       </section>
     </section>
@@ -1217,7 +1218,11 @@ body[data-page="gacha"] { --nav-height:2.8rem; }
       home: { pc: "wppc_07" },
       league: { number: "02", pc: "wppc_02" },
       guild: { number: "03", pc: "wpvb_01" },
-      tools: { number: "06", pc: "wpvb_03" }
+      tools: { number: "06", pc: "wpvb_03" },
+      "gacha": { number: "01", pc: "wppc_01" },
+      "ultra-sale": { number: "04", pc: "wppc_04" },
+      "reruns": { number: "05", pc: "wppc_05" },
+      "grand-border": { number: "07", pc: "wppc_07" }
     };
     const userAgent = `${navigator.userAgent} ${navigator.userAgentData?.platform || ""}`;
     const wallpaperPlatform = /Android/i.test(userAgent) ? "wpandroid" :
